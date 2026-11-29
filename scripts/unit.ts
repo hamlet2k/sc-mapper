@@ -36,6 +36,15 @@ const STECS_MODEL_VARIANTS: Readonly<Record<string, string>> = {
   'builtin-vkb-stecs-space-max': 'builtin-vkb-stecs-space-mini',
   'builtin-vkb-stecs': 'builtin-vkb-stecs-mini',
 };
+// VIRPIL flightstick grips on the WarBRD(-D) / MongoosT-50CM3 bases: grouped under the original Constellation ALPHA, but each
+// keeps its name rule because the base's controller reports the grip's own name (VIRPIL base pages list the compatible grips).
+const VIRPIL_GRIP_VARIANTS: Readonly<Record<string, string>> = {
+  'builtin-virpil-alpha-prime': 'builtin-virpil-constellation-alpha',
+  'builtin-virpil-constellation-delta': 'builtin-virpil-constellation-alpha',
+  'builtin-virpil-flanker': 'builtin-virpil-constellation-alpha',
+};
+/** Family members that keep automatic matching (all other variants are hand-picked grips with no match rules). */
+const MATCHED_VARIANTS: Readonly<Record<string, string>> = { ...STECS_MODEL_VARIANTS, ...VIRPIL_GRIP_VARIANTS };
 
 // Retain original export fixtures and compare the intended merge without changing authored positions.
 function mergeExpectedPress(callouts: DeviceTemplate['callouts'], axis: string, press: string, button: string): DeviceTemplate['callouts'] {
@@ -1245,7 +1254,7 @@ console.log('controllers: duplicates, >128 buttons, Chromium');
     for (const d of DEVICE_TEMPLATES) {
       assert.ok(d.builtin && d.brand && d.id.startsWith('builtin-') && !d.image && (d.views?.length ? !d.loadImage && d.views.every((v) => tp.BUILTIN_PHOTO_RE.test(v.image ?? '')) : typeof d.loadImage === 'function') && d.notes, `${d.id}: picture loaded on demand (art) or built-in photos (photo template)`);
       ASPECTS.add(d.aspect);
-      if (d.variantOf && !Object.hasOwn(STECS_MODEL_VARIANTS, d.id)) assert.deepEqual(d.match, [], `${d.id}: a grip variant has no match rules (picked by hand)`);
+      if (d.variantOf && !Object.hasOwn(MATCHED_VARIANTS, d.id)) assert.deepEqual(d.match, [], `${d.id}: a grip variant has no match rules (picked by hand)`);
       else assert.ok(d.match.some((m) => m.name), `${d.id}: name pattern`);
       assert.equal(d.match.some((m) => m.vendor && m.product), USB.has(d.id), `${d.id}: USB id only where confident`);
       // Authored duplicates: AB6 + ViperAce shares S1; the Oct 9 MFD bottom banks repeat the right banks;
@@ -2105,6 +2114,43 @@ console.log('controllers: duplicates, >128 buttons, Chromium');
       assert.equal(tp.matchScore(by(id), { name: q.name, vendor: q.vendor, productId: q.product, slot: 'js' }), 0);
     }
     assert.equal(tp.matchScore(by('builtin-vkb-stecs-max'), { name: 'S-TECS SPACE-L THROTTLE MAX', slot: 'js' }), 0);
+  });
+  await t('VIRPIL grip family: variantOf groups the WarBRD / MT-50CM3 grips without changing automatic matching', async () => {
+    const picker = await import('../src/lib/templatePicker');
+    const all = [...BUILTIN_TEMPLATES, ...DEVICE_TEMPLATES];
+    const by = (id: string) => all.find((d) => d.id === id)!;
+    // Recorded on main before adding variantOf (identical picks, with and without the dual-device hint).
+    const baseline: [string, string, 'matched' | 'fallback'][] = [
+      ['VPC Constellation ALPHA-R', 'builtin-virpil-constellation-alpha', 'matched'],
+      ['L-VPC Constellation ALPHA', 'builtin-virpil-constellation-alpha', 'matched'],
+      ['VPC Constellation ALPHA Prime R', 'builtin-virpil-alpha-prime', 'matched'],
+      ['VPC ALPHA Prime L', 'builtin-virpil-alpha-prime', 'matched'],
+      ['VPC Constellation DELTA', 'builtin-virpil-constellation-delta', 'matched'],
+      ['VPC Constellation Flanker', 'builtin-virpil-flanker', 'matched'],
+      ['VPC CDT-Aeromax R', 'builtin-virpil-cdt-aeromax', 'matched'],
+      ['VPC Stick WarBRD', 'builtin-stick', 'fallback'],
+      ['VKB Gladiator NXT EVO', 'builtin-vkb-gladiator-scg', 'matched'],
+      ['VKBsim Gunfighter Mk.IV MCG Pro', 'builtin-vkb-gunfighter-mcg', 'matched'],
+    ];
+    for (const [name, id, how] of baseline)
+      for (const dup of [undefined, { n: 1, of: 2 }, { n: 2, of: 2 }]) {
+        const actual = tp.pickTemplate(all, { name, slot: 'js', dup });
+        assert.deepEqual([actual.template.id, actual.how], [id, how], `${name} ${JSON.stringify(dup)}`);
+      }
+    const base = by('builtin-virpil-constellation-alpha');
+    assert.equal(base.variantOf, undefined, 'Constellation ALPHA is the family base');
+    for (const [id, baseId] of Object.entries(VIRPIL_GRIP_VARIANTS)) {
+      assert.equal(by(id).variantOf, baseId, id);
+      assert.ok(by(id).match.some((m) => m.name), `${id}: keeps its name rule`);
+    }
+    // Standalone on purpose: the all-in-one CDT-Aeromax (own base and USB), the VKB sticks (one template per base), the throttles.
+    for (const id of ['builtin-virpil-cdt-aeromax', 'builtin-vkb-gladiator-scg', 'builtin-vkb-gunfighter-mcg', 'builtin-virpil-mt50cm'])
+      assert.equal(by(id).variantOf, undefined, `${id}: standalone`);
+    const family = tp.templateVariants(all, by('builtin-virpil-flanker')).map((d) => d.id);
+    assert.deepEqual(family, ['builtin-virpil-constellation-alpha', 'builtin-virpil-alpha-prime', 'builtin-virpil-constellation-delta', 'builtin-virpil-flanker'], 'picker family: base, then grips A-Z');
+    const sticks = picker.templatePickerGroups(all).find((g) => g.label === 'Sticks' && g.brand === 'VIRPIL')!;
+    const first = sticks.templates.findIndex((d) => d.id === base.id);
+    assert.deepEqual(sticks.templates.slice(first + 1, first + 4).map((d) => d.id).sort(), Object.keys(VIRPIL_GRIP_VARIANTS).sort(), 'grips sit directly below the base');
   });
   await t('VKB STECS families: variantOf added without changing automatic matching', async () => {
     const picker = await import('../src/lib/templatePicker');
@@ -4187,15 +4233,15 @@ console.log('\ntemplate feed');
       assert.ok(src.category, `${e.id}: hardware category`);
       assert.equal(e.category, src.category); assert.equal(f.category, src.category);
     }
-    assert.deepEqual(a.index.templates.filter((e) => e.variantOf).map((e) => e.id), ['builtin-moza-ab6-mh16', 'builtin-moza-ab6-carrierace', 'builtin-moza-ab6-viperace',
+    assert.deepEqual(a.index.templates.filter((e) => e.variantOf).map((e) => e.id), [...Object.keys(VIRPIL_GRIP_VARIANTS), 'builtin-moza-ab6-mh16', 'builtin-moza-ab6-carrierace', 'builtin-moza-ab6-viperace',
       ...Object.keys(STECS_MODEL_VARIANTS),
       'builtin-virpil-rotor-tcs-dual', 'builtin-virpil-rotor-tcs-sharka50', 'builtin-virpil-rotor-tcs-hawk60']);
-    for (const e of a.index.templates.filter((e) => e.variantOf && !Object.hasOwn(STECS_MODEL_VARIANTS, e.id)))
+    for (const e of a.index.templates.filter((e) => e.variantOf && !Object.hasOwn(MATCHED_VARIANTS, e.id)))
       assert.deepEqual(e.match, [], `${e.id}: grip variants still have no match rules`);
-    for (const id of ['builtin-vkb-stecs-mini', 'builtin-vkb-stecs-space-mini', ...Object.keys(STECS_MODEL_VARIANTS)]) {
+    for (const id of ['builtin-vkb-stecs-mini', 'builtin-vkb-stecs-space-mini', 'builtin-virpil-constellation-alpha', ...Object.keys(MATCHED_VARIANTS)]) {
       const e = a.index.templates.find((e) => e.id === id)!;
       const f = read(e.file);
-      const baseId = STECS_MODEL_VARIANTS[id];
+      const baseId = MATCHED_VARIANTS[id];
       assert.equal(e.variantOf, baseId, `${id}: index family`);
       assert.equal(f.variantOf, baseId, `${id}: per-template family`);
       assert.equal(Object.hasOwn(e, 'variantOf'), !!baseId, `${id}: base omits variantOf in index`);

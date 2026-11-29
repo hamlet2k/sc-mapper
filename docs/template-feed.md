@@ -80,6 +80,9 @@ have no edit date, so compare `hash` instead.
 - **`variantOf`** identifies a variant's family base. A **grip variant** (e.g. MOZA AB6/9 + MH16) reports the same USB id and button
   count as its base, has **no match rules**, and is picked by hand. A **model variant** has its own USB identity and keeps its match
   rules (e.g. VKB STECS Mini Plus / Standard / Max under STECS Mini; Standard currently matches by name only).
+  Some grips identify themselves: the VIRPIL WarBRD(-D) / MongoosT-50CM3 bases report the mounted grip's name, so the
+  Constellation ALPHA Prime, DELTA and FLNKR (Flanker) templates keep their name rules and carry
+  `variantOf: "builtin-virpil-constellation-alpha"`, grouping the grips that mount on those bases.
   Consumers should match on `match` rules regardless of `variantOf`, using `variantOf` only to group templates and offer alternatives.
   SC Keymap lists the base and its variants under "Suggested for this device" whenever any family member is the automatic match.
 - **`category`** is an optional hardware family in both index entries and per-template files: `stick`, `throttle`,

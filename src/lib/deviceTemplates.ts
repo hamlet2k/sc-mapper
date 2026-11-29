@@ -394,9 +394,14 @@ photoTplExactViews({
 
 /* ------------------------------------------------------------------ VIRPIL */
 const VPC_NOTE = 'Default numbering from the VIRPIL diagrams (1-based: button N = jsX_buttonN). The VPC Configurator can renumber everything: if yours differs, use “Customize a copy”.';
+// VIRPIL flightstick grips (r29 grip families): Constellation ALPHA / ALPHA Prime / DELTA and FLNKR all mount on the VPC
+// WarBRD(-D) and MongoosT-50CM3 bases (virpil-controls.com base pages, "Compatible with the following grips"). The base's
+// controller reports a grip-specific name, so these keep their name rules (like the STECS model variants); variantOf only
+// groups them for the pickers. Base: the original Constellation ALPHA. CDT-Aeromax stays standalone (all-in-one stick).
 // Exact photos, view sizes and callouts from Federico's export (2026-10-10); retain the built-in metadata.
 photoTplExactViews({
   id: 'builtin-virpil-alpha-prime', category: 'stick', name: 'VIRPIL Alpha Prime stick', brand: 'VIRPIL', notes: VPC_NOTE,
+  variantOf: 'builtin-virpil-constellation-alpha',
   match: [{ name: 'Alpha Prime' }],
 }, [
   { id: 'back', label: 'Thumb side', photo: 'virpil-alpha-prime-back', width: 1089, height: 944 },
@@ -476,6 +481,7 @@ photoTplExactViews({
 
 photoTplExactViews({
   id: 'builtin-virpil-constellation-delta', category: 'stick', name: 'VIRPIL Constellation Delta', brand: 'VIRPIL',
+  variantOf: 'builtin-virpil-constellation-alpha',
   notes: VPC_NOTE + ' Grip only; no base axes. Hats: up/right/down/left/depress. The top hat’s diagonals press two buttons: up/left = 15+18, up/right = 15+16, down/left = 17+18, down/right = 16+17. Scroll up/down = buttons 1/2; push = 3.',
   match: [{ name: 'Constellation Delta', nameBoundary: true }],
 }, [
@@ -553,6 +559,7 @@ photoTplExactViews({
 // The Flanker diagram uses alternate four-way caps; the supplied photos show stock caps at the same module positions.
 photoTplExactViews({
   id: 'builtin-virpil-flanker', category: 'stick', name: 'VIRPIL Constellation Flanker', brand: 'VIRPIL',
+  variantOf: 'builtin-virpil-constellation-alpha',
   notes: VPC_NOTE + ' Grip only; no base axes. Alternate four-way configuration shown; photos use stock caps at the same positions. Hats: up/right/down/left/depress. SR = slider1 brake; button 30 = lever click.',
   match: [{ name: 'Flanker' }],
 }, [
