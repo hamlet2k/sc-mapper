@@ -4,7 +4,12 @@
 import { chromium, firefox } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-const url = process.argv[2] ?? 'http://localhost:4173/';
+const requested = new URL(process.argv[2] ?? 'http://localhost:4173/');
+const origin = requested.origin;
+const landingUrl = `${origin}/`;
+// The web tool now lives at /app; the site root is the desktop-app landing page.
+if (requested.pathname === '/' || requested.pathname === '') requested.pathname = '/app';
+const url = requested.href;
 const shots = new URL('../screenshots/', import.meta.url).pathname;
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1680, height: 1000 }, deviceScaleFactor: 1, acceptDownloads: true });
@@ -57,6 +62,48 @@ const selectTemplate = async (picker, choice) => {
   await (await templateOption(picker, value)).click();
 };
 const templateValue = (picker) => picker.getAttribute('data-value');
+
+// ---- landing page: the site root promotes the desktop app; the tool is at /app; old root queries redirect.
+{
+  const lc = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const lp = await lc.newPage();
+  lp.on('pageerror', (e) => errors.push('[landing] ' + String(e)));
+  try {
+    await lp.goto(landingUrl, { waitUntil: 'networkidle' });
+    check(await lp.getByRole('heading', { name: 'SC Mapper', exact: true }).isVisible(), 'landing shows the SC Mapper hero');
+    const download = lp.getByTestId('download-windows');
+    check(await download.isVisible() && await download.getAttribute('href') === 'https://github.com/hamlet2k/sc-mapper-releases/releases/latest', 'Download for Windows points at the public releases latest URL');
+    check(await lp.getByTestId('kofi-link').getAttribute('href') === 'https://ko-fi.com/hamlet2k', 'Ko-fi link is present');
+    check(await lp.getByTestId('open-web-version').getAttribute('href') === '/app', 'header has Open the web version → /app');
+    for (const label of ['Device-keyed profiles', 'Pictures with callouts', 'Template editor', 'In-game change detection', 'Printable mapping sheet', 'Auto-refresh on launch']) {
+      check(await lp.getByRole('heading', { name: label }).isVisible(), `feature listed: ${label}`);
+    }
+    check(await lp.locator('img[src="/landing/device.webp"]').isVisible(), 'hero screenshot of the desktop app is shown');
+    check(await lp.getByTestId('returning-user-banner').count() === 0, 'a first-time visitor does not see the returning-user banner');
+
+    await lp.getByTestId('open-web-version').click();
+    await lp.getByTestId('app-title').waitFor({ timeout: 30000 });
+    check(new URL(lp.url()).pathname.replace(/\/$/, '') === '/app' && await lp.getByTestId('app-title').isVisible(), 'Open the web version loads the tool at /app');
+
+    await lp.goto(landingUrl + '?tab=feedback', { waitUntil: 'networkidle' });
+    await lp.getByTestId('app-title').waitFor({ timeout: 30000 });
+    const redirected = new URL(lp.url());
+    check(redirected.pathname.replace(/\/$/, '') === '/app' && redirected.search === '?tab=feedback', 'a tool query on the site root is rewritten to /app, keeping the query');
+
+    await lp.goto(landingUrl, { waitUntil: 'networkidle' });
+    await lp.evaluate(() => localStorage.setItem('sc-mapper:v1', JSON.stringify({
+      profiles: [{ id: 'p1', name: 'Mine', fileName: 'mine.xml', importedAt: '2026-01-01', devices: [], rebinds: {}, rebindCount: 0 }],
+      activeId: 'p1',
+    })));
+    await lp.reload({ waitUntil: 'networkidle' });
+    check(await lp.getByTestId('returning-user-banner').isVisible(), 'a visitor with saved profiles sees the returning-user banner');
+    await lp.getByTestId('banner-open-web').click();
+    await lp.getByTestId('app-title').waitFor({ timeout: 30000 });
+    check(new URL(lp.url()).pathname.replace(/\/$/, '') === '/app', 'the banner opens the web tool at /app');
+  } finally {
+    await lc.close();
+  }
+}
 
 // ---- in-app feedback: configured override, top layer, annotations and multipart delivery (no real API).
 {

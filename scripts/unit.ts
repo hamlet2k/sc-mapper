@@ -4325,9 +4325,12 @@ console.log('\ntemplate feed');
     for (const x of builtins) for (const c of x.callouts) assert.ok(c.inputs.length <= 32, `${x.id}/${c.id}: ${c.inputs.length} inputs`);
     assert.ok(longRowFeed.problems.some((p) => /builtin-long-row: callout kp has 33 inputs \(at most 32\)/.test(p)), longRowFeed.problems.join('; '));
   });
-  t('vercel.json: CORS (*) and Cache-Control on /templates/* and /device-photos/*, no rewrites', () => {
+  t('vercel.json: CORS (*) and Cache-Control on /templates/* and /device-photos/*; SPA fallback only for /app', () => {
     const v = JSON.parse(readFileSync('vercel.json', 'utf8'));
-    assert.equal(v.rewrites, undefined, 'no SPA rewrite (static files keep being served as such)');
+    assert.deepEqual(v.rewrites, [
+      { source: '/app', destination: '/index.html' },
+      { source: '/app/:path*', destination: '/index.html' },
+    ], 'only /app is rewritten to the SPA; /templates and /device-photos stay static');
     const rule = (src: string) => v.headers.find((h: { source: string }) => h.source === src)?.headers as { key: string; value: string }[] | undefined;
     for (const src of ['/templates/index.json', '/templates/((?!index\\.json).*)', '/device-photos/(.*)']) {
       const h = rule(src);
@@ -4414,5 +4417,55 @@ t('multi-view page layout: column width, minimum, grow, and nothing above the ca
   const wy = (wide[0].y + (wideLaid.nudges.w ?? 0)) * H;
   assert.ok(wy - wide[0].h / 2 >= -0.5, 'a too-wide box is still not pushed above the top');
 });
+
+
+{
+  const site = await import('../src/lib/site');
+  await t('site: desktop download URL is a single releases/latest constant', () => {
+    assert.equal(site.DESKTOP_DOWNLOAD_URL, 'https://github.com/hamlet2k/sc-mapper-releases/releases/latest');
+    assert.equal(site.KOFI_URL, 'https://ko-fi.com/hamlet2k');
+    assert.equal(site.APP_PATH, '/app');
+  });
+  await t('site: /app (and subpaths) are the web tool; the site root is not', () => {
+    assert.equal(site.isAppPath('/app'), true);
+    assert.equal(site.isAppPath('/app/'), true);
+    assert.equal(site.isAppPath('/app/foo'), true);
+    assert.equal(site.isAppPath('/'), false);
+    assert.equal(site.isAppPath(''), false);
+    assert.equal(site.isAppPath('/templates/index.json'), false);
+  });
+  await t('site: a query or hash on the site root redirects to /app and keeps the suffix', () => {
+    assert.equal(site.shouldRedirectRootToApp('/', '?tab=feedback', ''), true);
+    assert.equal(site.shouldRedirectRootToApp('/', '', '#/devices'), true);
+    assert.equal(site.shouldRedirectRootToApp('/', '', ''), false);
+    assert.equal(site.shouldRedirectRootToApp('/', '?', ''), false);
+    assert.equal(site.shouldRedirectRootToApp('/app', '?tab=feedback', ''), false);
+    assert.equal(site.appUrlFromRoot('?tab=feedback', ''), '/app?tab=feedback');
+    assert.equal(site.appUrlFromRoot('', '#x'), '/app#x');
+  });
+  await t('site: hasLocalWebData is true only when profiles, slots or templates exist', () => {
+    const storage = new Map<string, string>();
+    const previous = (globalThis as { localStorage?: unknown }).localStorage;
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: (k: string) => storage.get(k) ?? null,
+      setItem: (k: string, v: string) => { storage.set(k, v); },
+    };
+    try {
+      assert.equal(site.hasLocalWebData(), false, 'empty storage');
+      storage.set(site.PROFILE_STORAGE_KEY, JSON.stringify({ profiles: [], activeId: null }));
+      assert.equal(site.hasLocalWebData(), false, 'empty profile list is not returning-user data');
+      storage.set(site.PROFILE_STORAGE_KEY, JSON.stringify({ profiles: [{ id: 'p1' }], activeId: 'p1' }));
+      assert.equal(site.hasLocalWebData(), true, 'a saved profile counts');
+      storage.clear();
+      storage.set(site.SLOTS_STORAGE_KEY, JSON.stringify({ p1: { slots: [] } }));
+      assert.equal(site.hasLocalWebData(), true, 'slot mappings count');
+      storage.clear();
+      storage.set(site.TEMPLATES_STORAGE_KEY, JSON.stringify([{ id: 't1' }]));
+      assert.equal(site.hasLocalWebData(), true, 'user templates count');
+    } finally {
+      (globalThis as { localStorage?: unknown }).localStorage = previous;
+    }
+  });
+}
 
 console.log(`\n${passed} tests passed${extraFiles.length ? ` (real layouts: ${extraFiles.join(', ')})` : ' (no real layout files found; pass paths as args)'}${fixtureFiles.length ? `; device-settings fixtures: ${fixtureFiles.length}` : ' (no fixtures: npm run test:fixtures)'}`);

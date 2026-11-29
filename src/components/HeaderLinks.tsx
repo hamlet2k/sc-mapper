@@ -3,10 +3,10 @@
 import { Ico, type IconName } from './icons';
 import { Tip } from './Tooltip';
 import { useFeedbackConfigured } from '../feedback/useConfigured';
+import { FEEDBACK_URL, KOFI_URL, REPO_URL } from '../lib/site';
 
-export const SUPPORT_URL = 'https://ko-fi.com/hamlet2k';
-export const REPO_URL = 'https://github.com/hamlet2k/sc-mapper';
-export const FEEDBACK_URL = 'https://github.com/hamlet2k/sc-mapper/issues/new';
+export const SUPPORT_URL = KOFI_URL;
+export { REPO_URL, FEEDBACK_URL };
 
 type LinkDef = { id: string; href: string; icon: IconName; label?: string; tip: string; accent?: boolean };
 const LINKS: LinkDef[] = [

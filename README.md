@@ -16,6 +16,10 @@ SC Keymap runs its keybinding tools in your browser. It ships with the game's ow
 lets you rebind anything by pressing it on your keyboard, mouse, gamepad or joystick, and exports a file that Star Citizen
 loads. Your keybinding files are never uploaded. Optional in-app feedback sends only the report you submit, its browser context and an optional screenshot.
 
+The [Windows desktop app](https://github.com/hamlet2k/sc-mapper-releases/releases/latest) is the recommended way to use SC Mapper;
+this site's home page links to the installer. The original browser tool remains at
+[sc-mapper.vercel.app/app](https://sc-mapper.vercel.app/app) and keeps any mappings already saved in your browser.
+
 ![Devices view: a VKB Gladiator photo template with a callout per control and the actions bound to it](docs/images/devices-view.webp)
 
 ![List view: bindings by category with search, input-type toggles and filters](docs/images/list-view.webp)

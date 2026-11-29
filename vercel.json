@@ -6,6 +6,10 @@
       "**": false
     }
   },
+  "rewrites": [
+    { "source": "/app", "destination": "/index.html" },
+    { "source": "/app/:path*", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/templates/index.json",

@@ -118,6 +118,7 @@ export default function App() {
   const wide = useWide();
   const [store, setStore] = useState<Persisted>(() => load());
   useEffect(() => save(store), [store]);
+  useEffect(() => { document.title = 'SC Keymap · Star Citizen keybind mapper'; }, []);
   const profile = store.profiles.find((p) => p.id === store.activeId) ?? null;
 
   const [query, setQuery] = useState('');
