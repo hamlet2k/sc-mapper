@@ -28,7 +28,7 @@ The Resend test sender (`onboarding@resend.dev`) only delivers to the account ow
 
 The client requests `GET /api/feedback` once per browser tab session, cached in the module and `sessionStorage`. Only `{configured:boolean}` is returned; keys and addresses are never exposed. Capture stays hidden on failure or when either delivery variable is missing. Start a new tab session or clear `scm.feedback.configured` from session storage after changing server configuration.
 
-POST allows the production origin, localhost/127.0.0.1 over HTTP(S), and `sc-mapper-*-hamlet2k.vercel.app` / `sc-mapper-git-*-hamlet2k.vercel.app` HTTPS previews. A missing Origin is rejected. Validation limits pins/context to 64KB each and images to 4MB, checks image magic bytes, validates email, escapes HTML and silently accepts filled honeypots without sending. Rate limits are **best-effort per function instance**: 5 requests per IP in 10 minutes and 20 per day. They reset on cold starts and are not shared between instances.
+POST allows the production origin, localhost/127.0.0.1 over HTTP(S), the Tauri desktop webview (`http://tauri.localhost` and `https://tauri.localhost`), and `sc-mapper-*-hamlet2k.vercel.app` / `sc-mapper-git-*-hamlet2k.vercel.app` HTTPS previews. A missing Origin is rejected. Allowed origins receive `Access-Control-Allow-Origin` plus `Vary: Origin` on GET and POST; OPTIONS answers the preflight. Validation limits pins/context to 64KB each and images to 4MB, checks image magic bytes, validates email, escapes HTML and silently accepts filled honeypots without sending. Rate limits are **best-effort per function instance**: 5 requests per IP in 10 minutes and 20 per day. They reset on cold starts and are not shared between instances.
 
 ## Checks
 

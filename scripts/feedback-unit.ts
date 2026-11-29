@@ -8,7 +8,7 @@ import { allowedOrigin, FeedbackError, imageType, validatePayload, validEmail, M
 import { createRateLimiter } from '../api/_lib/rate-limit.js';
 import { buildEmail, escapeHtml } from '../api/_lib/email.js';
 import { createHandlers } from '../api/_lib/handler.js';
-import { GET, POST } from '../api/feedback.js';
+import { GET, POST, OPTIONS } from '../api/feedback.js';
 
 let passed = 0;
 const t = async (name: string, fn: () => void | Promise<void>) => { await fn(); passed++; console.log('  ✓ feedback:', name); };
@@ -84,9 +84,9 @@ await t('magic bytes identify images regardless of supplied mime/extension', () 
   assert.equal(imageType(new TextEncoder().encode('RIFF0000WEBP')), 'webp');
   for (const bad of [new Uint8Array(), png.slice(0, 6), new TextEncoder().encode('<script>'), new TextEncoder().encode('RIFF0000WAVE')]) assert.equal(imageType(bad), null);
 });
-await t('origins allow production, local and intended previews only', () => {
-  for (const origin of ['https://sc-mapper.vercel.app', 'http://localhost:4199', 'https://localhost:4433', 'http://127.0.0.1:5173', 'https://sc-mapper-abc123-hamlet2k.vercel.app', 'https://sc-mapper-git-feedback-hamlet2k.vercel.app']) assert.equal(allowedOrigin(origin), true, origin);
-  for (const origin of [null, 'null', 'https://evil.com', 'https://sc-mapper.vercel.app.evil.com', 'https://sc-mapper-abc-other.vercel.app', 'http://sc-mapper.vercel.app', 'https://sc-mapper.vercel.app/path', 'https://user@sc-mapper.vercel.app']) assert.equal(allowedOrigin(origin), false, String(origin));
+await t('origins allow production, local, Tauri webview and intended previews only', () => {
+  for (const origin of ['https://sc-mapper.vercel.app', 'http://localhost:4199', 'https://localhost:4433', 'http://127.0.0.1:5173', 'https://tauri.localhost', 'http://tauri.localhost', 'https://sc-mapper-abc123-hamlet2k.vercel.app', 'https://sc-mapper-git-feedback-hamlet2k.vercel.app']) assert.equal(allowedOrigin(origin), true, origin);
+  for (const origin of [null, 'null', 'https://evil.com', 'https://sc-mapper.vercel.app.evil.com', 'https://sc-mapper-abc-other.vercel.app', 'http://sc-mapper.vercel.app', 'https://sc-mapper.vercel.app/path', 'https://user@sc-mapper.vercel.app', 'https://tauri.localhost.evil.com', 'https://evil.tauri.localhost', 'https://user@tauri.localhost']) assert.equal(allowedOrigin(origin), false, String(origin));
 });
 await t('per-IP limiter enforces sliding 10-minute and daily windows', () => {
   let now = 0; const allow = createRateLimiter(() => now);
@@ -169,4 +169,43 @@ await t('actual POST export uses injected global fetch without real networking',
     for (const key of ['RESEND_API_KEY', 'FEEDBACK_TO', 'TURNSTILE_SECRET_KEY']) { if (originalEnv[key] === undefined) delete process.env[key]; else process.env[key] = originalEnv[key]; }
   }
 });
+
+await t('GET and POST echo CORS for allowed origins and vary on Origin', async () => {
+  const corsHeaders = (response: Response, origin: string | null, allowed: boolean) => {
+    assert.equal(response.headers.get('Vary'), 'Origin');
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), allowed ? origin : null);
+  };
+  const handlers = createHandlers({ env: () => env, fetch: async () => Response.json({ id: 'cors' }) });
+  for (const origin of ['https://tauri.localhost', 'http://tauri.localhost', 'http://localhost:4199', 'https://sc-mapper.vercel.app']) {
+    const get = await handlers.GET(new Request('https://sc-mapper.vercel.app/api/feedback', { headers: { Origin: origin } }));
+    assert.equal(get.status, 200); corsHeaders(get, origin, true);
+    const post = await handlers.POST(request(payload(), undefined, origin));
+    assert.equal(post.status, 200); corsHeaders(post, origin, true); assert.deepEqual(await post.json(), { ok: true, id: 'cors' });
+  }
+  const rejectedGet = await handlers.GET(new Request('https://sc-mapper.vercel.app/api/feedback', { headers: { Origin: 'https://evil.com' } }));
+  assert.equal(rejectedGet.status, 200); corsHeaders(rejectedGet, 'https://evil.com', false);
+  const rejectedPost = await handlers.POST(request(payload(), undefined, 'https://evil.com'));
+  assert.equal(rejectedPost.status, 403); corsHeaders(rejectedPost, 'https://evil.com', false);
+  const missing = await handlers.POST(request(payload(), undefined, null));
+  assert.equal(missing.status, 403); corsHeaders(missing, null, false);
+});
+await t('OPTIONS answers preflight for allowed origins including the Tauri webview', async () => {
+  const handlers = createHandlers({ env: () => env, fetch: async () => { throw new Error('must not call network'); } });
+  for (const origin of ['https://tauri.localhost', 'http://tauri.localhost', 'https://sc-mapper.vercel.app']) {
+    const preflight = await handlers.OPTIONS(new Request('https://sc-mapper.vercel.app/api/feedback', { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' } }));
+    assert.equal(preflight.status, 204, origin);
+    assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
+    assert.equal(preflight.headers.get('Vary'), 'Origin');
+    assert.match(preflight.headers.get('Access-Control-Allow-Methods') ?? '', /POST/);
+    assert.match(preflight.headers.get('Access-Control-Allow-Headers') ?? '', /Content-Type/i);
+  }
+  const denied = await handlers.OPTIONS(new Request('https://sc-mapper.vercel.app/api/feedback', { method: 'OPTIONS', headers: { Origin: 'https://evil.com', 'Access-Control-Request-Method': 'POST' } }));
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get('Access-Control-Allow-Origin'), null);
+  assert.equal(denied.headers.get('Vary'), 'Origin');
+  const entry = await OPTIONS(new Request('https://sc-mapper.vercel.app/api/feedback', { method: 'OPTIONS', headers: { Origin: 'https://tauri.localhost', 'Access-Control-Request-Method': 'POST' } }));
+  assert.equal(entry.status, 204);
+  assert.equal(entry.headers.get('Access-Control-Allow-Origin'), 'https://tauri.localhost');
+});
+
 console.log(`\n${passed} feedback unit checks passed`);

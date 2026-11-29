@@ -3,16 +3,32 @@ import { createRateLimiter } from './rate-limit.js';
 import { allowedOrigin, FeedbackError, imageType, MAX_IMAGE, validatePayload } from './validation.js';
 
 type Env = Record<string, string | undefined>;
-const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+const cors = (origin: string | null): Record<string, string> => {
+  const headers: Record<string, string> = { 'Cache-Control': 'no-store', Vary: 'Origin' };
+  if (allowedOrigin(origin)) headers['Access-Control-Allow-Origin'] = origin!;
+  return headers;
+};
+const json = (body: unknown, status: number, origin: string | null) => Response.json(body, { status, headers: cors(origin) });
 export function configured(env: Env) { return Boolean(env.RESEND_API_KEY && env.FEEDBACK_TO); }
 export function createHandlers(options: { env: () => Env; fetch?: typeof fetch; now?: () => number }) {
   const limit = createRateLimiter(options.now);
   const requestFetch = options.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
   return {
-    async GET(_request: Request) { return json({ configured: configured(options.env()) }); },
+    async GET(request: Request) { return json({ configured: configured(options.env()) }, 200, request.headers.get('origin')); },
+    async OPTIONS(request: Request) {
+      const origin = request.headers.get('origin');
+      if (!allowedOrigin(origin)) return new Response(null, { status: 403, headers: cors(origin) });
+      return new Response(null, { status: 204, headers: {
+        ...cors(origin),
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Max-Age': '86400',
+      } });
+    },
     async POST(request: Request) {
+      const origin = request.headers.get('origin');
       try {
-        if (!allowedOrigin(request.headers.get('origin'))) throw new FeedbackError(403, 'Origin not allowed');
+        if (!allowedOrigin(origin)) throw new FeedbackError(403, 'Origin not allowed');
         if (Number(request.headers.get('content-length')) > MAX_IMAGE + 224 * 1024) throw new FeedbackError(413, 'Feedback too large');
         const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
         if (!limit(ip)) throw new FeedbackError(429, 'Too many reports. Please try again later.');
@@ -23,7 +39,7 @@ export function createHandlers(options: { env: () => Env; fetch?: typeof fetch; 
         if (new TextEncoder().encode(raw).length > 200 * 1024) throw new FeedbackError(413, 'Payload too large');
         let parsed: unknown;
         try { parsed = JSON.parse(raw); } catch { throw new FeedbackError(400, 'Invalid payload JSON'); }
-        if (parsed && typeof parsed === 'object' && 'hp' in parsed && parsed.hp) return json({ ok: true, id: 'accepted' });
+        if (parsed && typeof parsed === 'object' && 'hp' in parsed && parsed.hp) return json({ ok: true, id: 'accepted' }, 200, origin);
         const payload = validatePayload(parsed);
         const image = form.get('image');
         let attachment: { filename: string; content: string } | undefined;
@@ -61,11 +77,11 @@ export function createHandlers(options: { env: () => Env; fetch?: typeof fetch; 
         let result: { id?: string };
         try { result = await sent.json() as { id?: string }; } catch { throw new FeedbackError(502, 'Delivery was not confirmed. Please retry.'); }
         if (typeof result?.id !== 'string' || !result.id) throw new FeedbackError(502, 'Delivery was not confirmed. Please retry.');
-        return json({ ok: true, id: result.id });
+        return json({ ok: true, id: result.id }, 200, origin);
       } catch (e) {
-        if (e instanceof FeedbackError) return json({ ok: false, error: e.message }, e.status);
+        if (e instanceof FeedbackError) return json({ ok: false, error: e.message }, e.status, origin);
         console.error('[feedback] Unexpected request failure');
-        return json({ ok: false, error: 'Could not process feedback' }, 500);
+        return json({ ok: false, error: 'Could not process feedback' }, 500, origin);
       }
     },
   };
