@@ -44,7 +44,7 @@ const VIRPIL_GRIP_VARIANTS: Readonly<Record<string, string>> = {
   'builtin-virpil-flanker': 'builtin-virpil-constellation-alpha',
 };
 /** Family members that keep automatic matching (all other variants are hand-picked grips with no match rules). */
-const MATCHED_VARIANTS: Readonly<Record<string, string>> = { ...STECS_MODEL_VARIANTS, ...VIRPIL_GRIP_VARIANTS };
+const MATCHED_VARIANTS: Readonly<Record<string, string>> = { ...STECS_MODEL_VARIANTS, ...VIRPIL_GRIP_VARIANTS, 'builtin-tm-viper-tqs-mission-pack': 'builtin-tm-viper-tqs' };
 
 // Retain original export fixtures and compare the intended merge without changing authored positions.
 function mergeExpectedPress(callouts: DeviceTemplate['callouts'], axis: string, press: string, button: string): DeviceTemplate['callouts'] {
@@ -1238,12 +1238,23 @@ console.log('controllers: duplicates, >128 buttons, Chromium');
     }
     assert.deepEqual(DEVICE_PHOTO_SIZES['tc-apache-mpd-main'], [1600, 1368, 0.06938, 0.02266, 0.86187, 0.95833], 'Apache: exported dimensions and alpha bounds');
   });
-  t('device templates (61 devices): photos per device, real numbering where published, unassigned spots elsewhere, links, groups', () => {
+  t('Viper panel: virtual positions are on their physical switches and survive JSON export', () => {
+    const pack = DEVICE_TEMPLATES.find(t => t.id === 'builtin-tm-viper-tqs-mission-pack')!;
+    const copy = tp.parseTemplates(tp.exportTemplates([{ ...pack, builtin: undefined, id: 'viper-copy' }]))[0];
+    assert.deepEqual(copy.views!.map(v => v.id), ['panel', 'grip', 'reverse', 'switches']);
+    assert.deepEqual(copy.callouts.map(c => c.positionLabels), pack.callouts.map(c => c.positionLabels));
+    const inputs = copy.callouts.flatMap(c => c.inputs).sort();
+    assert.deepEqual(inputs, [...Array.from({ length: 64 }, (_, i) => 'button' + (i + 1)), 'x', 'y', 'z', 'rotx', 'roty', 'rotz'].sort());
+    const rocker = copy.callouts.find(c => c.id === 'rocker-lower')!;
+    assert.deepEqual(rocker.inputs, ['button7', 'button20', 'button8']);
+    assert.equal(tp.inputRole(rocker, 1), 'Center · Mode B only');
+  });
+  t('device templates (63 devices): photos per device, real numbering where published, unassigned spots elsewhere, links, groups', () => {
     const jsName = /^(button\d{1,3}|hat[1-4]_(up|down|left|right)|x|y|z|rotx|roty|rotz|slider[12])$/;
     const all = [...BUILTIN_TEMPLATES, ...DEVICE_TEMPLATES];
-    assert.equal(DEVICE_TEMPLATES.length, 61, '54 existing + seven STECS variants');
+    assert.equal(DEVICE_TEMPLATES.length, 63, 'includes both Viper configurations');
     assert.equal(new Set(all.map((x) => x.id)).size, all.length, 'unique ids');
-    const USB = new Set(['builtin-tm-warthog-stick', 'builtin-tm-warthog-throttle', 'builtin-tm-t16000m', 'builtin-tm-twcs', 'builtin-moza-ab6', 'builtin-winctrl-ursa-combat',
+    const USB = new Set(['builtin-tm-viper-tqs', 'builtin-tm-warthog-stick', 'builtin-tm-warthog-throttle', 'builtin-tm-t16000m', 'builtin-tm-twcs', 'builtin-moza-ab6', 'builtin-winctrl-ursa-combat',
       'builtin-winctrl-orion-pedals', 'builtin-winctrl-carrierace-mfd-l', 'builtin-winctrl-carrierace-pto2', 'builtin-winctrl-carrierace-ufc-hud', 'builtin-azeron-keypad', 'builtin-honeycomb-bravo',
       'builtin-honeycomb-charlie', 'builtin-logitech-flight-rudder', 'builtin-mfg-crosswind', 'builtin-tm-tfrp', 'builtin-tm-tpr', 'builtin-vkb-t-rudder', 'builtin-winctrl-viperace-icp',
       'builtin-vkb-gunfighter-mcg', 'builtin-virpil-mt50cm', 'builtin-tm-cougar-mfd',
@@ -1451,7 +1462,7 @@ console.log('controllers: duplicates, >128 buttons, Chromium');
     const gr = tp.templateGroups([mine, ...all]);
     assert.deepEqual(gr.map((g) => g.label), ['Your templates', 'Generic (built-in)', 'Azeron', 'Buddy-Fox Simulations', 'Honeycomb', 'Logitech', 'MFG', 'MOZA', 'Thrustmaster', 'Total Controls', 'VIRPIL', 'VKB', 'WINCTRL']);
     assert.deepEqual(gr[0].templates.map((x) => x.name), ['Mine'], 'a user copy of a brand template stays under “Your templates”');
-    assert.equal(gr.find((g) => g.label === 'Thrustmaster')!.templates.length, 7, 'Thrustmaster: Warthog stick + throttle, T.16000M, TWCS, TFRP, TPR, MFD Cougar');
+    assert.equal(gr.find((g) => g.label === 'Thrustmaster')!.templates.length, 9, 'Thrustmaster catalog includes both Viper TQS configurations');
     // a copy of an unassigned template takes numbers per callout (the editor's “Customize a copy” path)
     const copy = tp.cloneTemplate(by('vkb-gladiator-scg'), 'My Gladiator');
     assert.ok(!copy.builtin && !(copy as any).loadImage);
@@ -2741,16 +2752,16 @@ console.log('controllers: duplicates, >128 buttons, Chromium');
     const d = DEVICE_TEMPLATES.find((x) => x.id === 'builtin-winctrl-orion')!;
     assert.ok(!d.loadImage && d.views!.length === 2 && d.views!.every((v) => v.image!.startsWith('/device-photos/')), 'Orion uses its two exported photo views');
     assert.deepEqual(DEVICE_TEMPLATES.filter((x) => !x.views?.length).map((x) => x.id), [], 'every device template has a photo layout');
-    assert.equal(DEVICE_TEMPLATES.filter((x) => x.views?.length).length, 61, 'all 61 device templates have photo views');
-    assert.equal(DEVICE_TEMPLATES.flatMap((x) => x.views ?? []).length, 112, '91 existing + sixteen STECS variant photo views + five MT-50CM mode banks');
+    assert.equal(DEVICE_TEMPLATES.filter((x) => x.views?.length).length, 63, 'all device templates have photo views');
+    assert.equal(DEVICE_TEMPLATES.flatMap((x) => x.views ?? []).length, 118, 'includes two Viper throttle and four Mission Pack photo views');
     let calls = 0;
     const lazy = { ...d, id: 'test-lazy-picture', views: undefined, loadImage: async () => { calls++; return 'data:image/svg+xml,<svg/>'; } };
     const r = await tp.resolveTemplateImage(lazy);
     assert.ok(r.image === 'data:image/svg+xml,<svg/>' && !(lazy as { image?: string }).image, 'picture resolves, template untouched');
     assert.equal((await tp.resolveTemplateImage(lazy)).image, r.image, 'cached'); assert.equal(calls, 1);
     const imgs = await Promise.all(DEVICE_TEMPLATES.map((x) => tp.resolveTemplateImage(x).then((y) => y.image ?? y.views!.map((v) => v.image).join()))); // (photo templates: their views' photos)
-    assert.equal(new Set(imgs).size, 61, 'one distinct set of pictures per device');
-    passed++; console.log('  ✓ device template pictures: all 61 photo templates (distinct), lazy pictures cached');
+    assert.equal(new Set(imgs).size, 63, 'one distinct set of pictures per device');
+    passed++; console.log('  ✓ device template pictures: all 63 photo templates (distinct), lazy pictures cached');
   }
   t('saved picks of the removed classic templates move to the default stick / throttle (and are saved back)', () => {
     const js = { name: 'VKBsim Gladiator EVO R', vendor: '231D', productId: '0200', buttons: 32, slot: 'js' as const };
@@ -4156,7 +4167,7 @@ console.log('\nshared controller files');
   t('suggestions use a single category field on built-ins; never users or generic templates', () => {
     assert.ok(all.every((x) => x.category));
     assert.equal(all.filter((x) => x.category === 'pedals').length, 9);
-    assert.equal(all.filter((x) => x.builtin && x.brand && x.category === 'throttle').length, 19);
+    assert.equal(all.filter((x) => x.builtin && x.brand && x.category === 'throttle').length, 21);
     assert.deepEqual(sg.suggestedTemplates('pedals', all), all.filter((x) => x.category === 'pedals'));
     const collective = { ...tp.newTemplate('js', 'Future collective'), builtin: true, brand: 'Maker', category: 'collective' };
     assert.equal(all.filter((x) => x.category === 'collective').length, 5);
@@ -4235,7 +4246,7 @@ console.log('\ntemplate feed');
     }
     assert.deepEqual(a.index.templates.filter((e) => e.variantOf).map((e) => e.id), [...Object.keys(VIRPIL_GRIP_VARIANTS), 'builtin-moza-ab6-mh16', 'builtin-moza-ab6-carrierace', 'builtin-moza-ab6-viperace',
       ...Object.keys(STECS_MODEL_VARIANTS),
-      'builtin-virpil-rotor-tcs-dual', 'builtin-virpil-rotor-tcs-sharka50', 'builtin-virpil-rotor-tcs-hawk60']);
+      'builtin-virpil-rotor-tcs-dual', 'builtin-virpil-rotor-tcs-sharka50', 'builtin-virpil-rotor-tcs-hawk60', 'builtin-tm-viper-tqs-mission-pack']);
     for (const e of a.index.templates.filter((e) => e.variantOf && !Object.hasOwn(MATCHED_VARIANTS, e.id)))
       assert.deepEqual(e.match, [], `${e.id}: grip variants still have no match rules`);
     for (const id of ['builtin-vkb-stecs-mini', 'builtin-vkb-stecs-space-mini', 'builtin-virpil-constellation-alpha', ...Object.keys(MATCHED_VARIANTS)]) {

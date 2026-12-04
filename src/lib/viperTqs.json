@@ -1,0 +1,41 @@
+{
+  "views": [
+    {"id": "panel", "label": "Mission panel", "image": "device-photos/tm-viper-tqs-mission-pack.webp", "width": 1400, "height": 840},
+    {"id": "grip", "label": "Throttle", "image": "device-photos/tm-viper-tqs-grip.webp", "width": 1400, "height": 840},
+    {"id": "reverse", "label": "Reverse grip", "image": "device-photos/tm-viper-tqs-reverse.webp", "width": 1400, "height": 840},
+    {"id": "switches", "label": "Panel switches", "image": "device-photos/tm-viper-tqs-switches.webp", "width": 1400, "height": 840}
+  ],
+  "callouts": [
+    {"id": "jettison", "view": "panel", "kind": "button", "label": "Emergency jettison", "inputs": ["button22"], "anchor": {"x": 0.6374, "y": 0.5143}, "box": {"x": 0.87, "y": 0.16}},
+    {"id": "gear", "view": "panel", "kind": "switch", "label": "Gear lever", "inputs": ["button38", "button57"], "anchor": {"x": 0.6285, "y": 0.5677}, "box": {"x": 0.87, "y": 0.32}, "positionLabels": ["", "Alternate · Mode B only"]},
+    {"id": "master", "view": "panel", "kind": "switch", "label": "Master arm", "inputs": ["button23", "button54", "button24"], "anchor": {"x": 0.5262, "y": 0.6204}, "box": {"x": 0.13, "y": 0.17}, "positionLabels": ["", "Center · Mode B only", ""]},
+    {"id": "program", "view": "panel", "kind": "switch", "label": "CMDS program", "inputs": ["button55", "button25", "button26", "button27", "button28"], "anchor": {"x": 0.5543, "y": 0.6458}, "box": {"x": 0.13, "y": 0.34}, "positionLabels": ["First · Mode B only", "", "", "", ""]},
+    {"id": "cmds-mode", "view": "panel", "kind": "switch", "label": "CMDS mode", "inputs": ["button56", "button29", "button30", "button31", "button32", "button33"], "anchor": {"x": 0.5836, "y": 0.6783}, "box": {"x": 0.87, "y": 0.51}, "positionLabels": ["First · Mode B only", "", "", "", "", ""]},
+    {"id": "twa-search", "view": "panel", "kind": "button", "label": "TWA search", "inputs": ["button34"], "anchor": {"x": 0.5016, "y": 0.6523}, "box": {"x": 0.13, "y": 0.5}},
+    {"id": "twa-activity", "view": "panel", "kind": "button", "label": "TWA activity / power", "inputs": ["button35"], "anchor": {"x": 0.5172, "y": 0.679}, "box": {"x": 0.87, "y": 0.64}},
+    {"id": "twa-altitude", "view": "panel", "kind": "button", "label": "TWA altitude", "inputs": ["button36"], "anchor": {"x": 0.4793, "y": 0.666}, "box": {"x": 0.13, "y": 0.68}},
+    {"id": "twa-power", "view": "panel", "kind": "button", "label": "TWA system power", "inputs": ["button37"], "anchor": {"x": 0.4992, "y": 0.69}, "box": {"x": 0.13, "y": 0.83}},
+    {"id": "trim", "view": "panel", "kind": "axis", "label": "Panel trim wheel", "inputs": ["rotz"], "anchor": {"x": 0.5453, "y": 0.7245}, "box": {"x": 0.87, "y": 0.84}},
+    {"id": "travel", "view": "grip", "kind": "axis", "label": "Throttle travel", "inputs": ["z"], "anchor": {"x": 0.5106, "y": 0.5555}, "box": {"x": 0.13, "y": 0.43}},
+    {"id": "cutoff", "view": "grip", "kind": "button", "label": "Cutoff detent", "inputs": ["button18"], "anchor": {"x": 0.3905, "y": 0.7628}, "box": {"x": 0.13, "y": 0.87}},
+    {"id": "afterburner", "view": "grip", "kind": "button", "label": "Afterburner detent", "inputs": ["button19"], "anchor": {"x": 0.6166, "y": 0.684}, "box": {"x": 0.87, "y": 0.89}},
+    {"id": "blackout-chaff", "view": "grip", "kind": "buttons", "label": "Chaff / flare & blackout (B16/B17)", "inputs": ["button16", "button17"], "anchor": {"x": 0.4986, "y": 0.2849}, "box": {"x": 0.13, "y": 0.14}},
+    {"id": "cursor", "view": "grip", "kind": "axis", "label": "Cursor stick + press", "inputs": ["x", "y", "button12"], "anchor": {"x": 0.6736, "y": 0.627}, "box": {"x": 0.13, "y": 0.68}},
+    {"id": "ant", "view": "grip", "kind": "axis", "label": "Antenna elevation", "inputs": ["roty"], "anchor": {"x": 0.7622, "y": 0.5872}, "box": {"x": 0.87, "y": 0.7}},
+    {"id": "rocker-lower", "view": "grip", "kind": "switch", "label": "Lower grip rocker", "inputs": ["button7", "button20", "button8"], "anchor": {"x": 0.7133, "y": 0.5012}, "box": {"x": 0.87, "y": 0.44}, "positionLabels": ["", "Center · Mode B only", ""]},
+    {"id": "rocker-upper", "view": "grip", "kind": "switch", "label": "Upper grip rocker", "inputs": ["button9", "button21", "button10"], "anchor": {"x": 0.7062, "y": 0.4134}, "box": {"x": 0.87, "y": 0.21}, "positionLabels": ["", "Center · Mode B only", ""]},
+    {"id": "slider", "view": "grip", "kind": "switch", "label": "Grip slider", "inputs": ["button15", "button14", "button13"], "anchor": {"x": 0.6546, "y": 0.4858}, "box": {"x": 0.13, "y": 0.29}},
+    {"id": "com-hat", "view": "reverse", "kind": "hat", "label": "Communication hat", "inputs": ["button2", "button3", "button4", "button1", "button5"], "anchor": {"x": 0.4774, "y": 0.5724}, "box": {"x": 0.87, "y": 0.68}},
+    {"id": "range", "view": "reverse", "kind": "axis", "label": "Manual range", "inputs": ["rotx"], "anchor": {"x": 0.416, "y": 0.4523}, "box": {"x": 0.13, "y": 0.33}},
+    {"id": "stores-config", "view": "switches", "kind": "switch", "label": "Stores configuration", "inputs": ["button45", "button59"], "anchor": {"x": 0.4714, "y": 0.4067}, "box": {"x": 0.13, "y": 0.15}, "positionLabels": ["", "Alternate · Mode B only"]},
+    {"id": "rf", "view": "switches", "kind": "switch", "label": "RF switch", "inputs": ["button46", "button60", "button47"], "anchor": {"x": 0.4967, "y": 0.4882}, "box": {"x": 0.87, "y": 0.18}, "positionLabels": ["", "Center · Mode B only", ""]},
+    {"id": "laser", "view": "switches", "kind": "switch", "label": "Laser arm", "inputs": ["button48", "button61"], "anchor": {"x": 0.3796, "y": 0.4545}, "box": {"x": 0.13, "y": 0.35}, "positionLabels": ["", "Alternate · Mode B only"]},
+    {"id": "seat", "view": "switches", "kind": "switch", "label": "Seat arm", "inputs": ["button49", "button62"], "anchor": {"x": 0.4226, "y": 0.5149}, "box": {"x": 0.87, "y": 0.39}, "positionLabels": ["", "Alternate · Mode B only"]},
+    {"id": "steering", "view": "switches", "kind": "switch", "label": "Roll autopilot", "inputs": ["button50", "button63", "button51"], "anchor": {"x": 0.2701, "y": 0.5303}, "box": {"x": 0.13, "y": 0.58}, "positionLabels": ["", "Center · Mode B only", ""]},
+    {"id": "pitch", "view": "switches", "kind": "switch", "label": "Pitch autopilot", "inputs": ["button52", "button64", "button53"], "anchor": {"x": 0.324, "y": 0.5809}, "box": {"x": 0.13, "y": 0.81}, "positionLabels": ["", "Center · Mode B only", ""]},
+    {"id": "nav-mode", "view": "switches", "kind": "switch", "label": "Mode selector", "inputs": ["button58", "button39", "button40", "button41"], "anchor": {"x": 0.5001, "y": 0.6047}, "box": {"x": 0.87, "y": 0.64}, "positionLabels": ["First · Mode B only", "", "", ""]},
+    {"id": "heading", "view": "switches", "kind": "encoder", "label": "Heading encoder", "inputs": ["button42", "button43", "button44"], "anchor": {"x": 0.4057, "y": 0.6426}, "box": {"x": 0.87, "y": 0.84}},
+    {"id": "ant-press", "view": "grip", "kind": "button", "label": "Antenna elevation press", "inputs": ["button11"], "anchor": {"x": 0.7622, "y": 0.5872}, "box": {"x": 0.87, "y": 0.79}},
+    {"id": "range-press", "view": "reverse", "kind": "button", "label": "Manual range press", "inputs": ["button6"], "anchor": {"x": 0.416, "y": 0.4523}, "box": {"x": 0.13, "y": 0.53}}
+  ]
+}

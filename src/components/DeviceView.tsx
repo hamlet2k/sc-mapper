@@ -691,6 +691,7 @@ function InputPanel({ c, slot, instance, index, rows, live, keyMods, editMode, o
             <li key={i} data-input={i}>
               <div className="flex items-center gap-1.5">
                 <code className={`rounded px-1 ${live.active.has(i) ? 'bg-hud text-black' : 'bg-black/40 text-hud/90'}`}>{inputRole(c, c.inputs.indexOf(i)) === 'Press' ? 'Press · ' : ''}{formatInput(slot, instance, i)}</code>
+                {c.positionLabels?.[c.inputs.indexOf(i)] && <span className="text-[10px] text-slate-400">{inputRole(c, c.inputs.indexOf(i))}</span>}
                 <button type="button" onClick={() => onShowInList(searchSpec(slot, instance, i))} className="ml-auto text-[10px] text-hud hover:underline">show in list</button>
               </div>
               {!es.length ? <div className="mt-0.5 text-[11px] text-slate-600">not bound</div> : (

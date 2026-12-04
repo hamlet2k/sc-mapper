@@ -4,6 +4,7 @@
 // gamepad stay the fallback for every other device.
 import type { Callout, CalloutKind, DeviceTemplate, TemplateView } from './templates';
 import type { DeviceArt } from './deviceArtTypes';
+import viperTqs from './viperTqs.json';
 import { DEVICE_ART, DEVICE_SVG } from './deviceArt';
 import { DEVICE_PHOTO_LAYOUTS, type DevicePhotoLayout } from './devicePhotoLayouts';
 import { DEVICE_PHOTO_SIZES } from './devicePhotoSizes';
@@ -2722,5 +2723,22 @@ photoTplExactViews({
   {"id": "inten", "kind": "switch", "inputs": ["button33", "button34"], "label": "INTEN (left / right)", "group": "Controls", "view": "main",
     anchor: {"x": 0.6670184, "y": 0.6471212}, box: {"x": 0.7421677775516962, "y": 0.9040230118706539} },
 ]);
+
+// The generic Windows identity is shared by the throttle alone and the throttle with its panel attached.
+const viperViews = viperTqs.views.map(({ image, ...view }) => ({ ...view, photo: image.split('/').pop()!.replace(/\.webp$/, '') }));
+const gripViews = new Set(['grip', 'reverse']);
+const viperCallouts = viperTqs.callouts as Callout[];
+const viperNotes = 'Optional switch positions marked Mode B only require Enable virtual buttons in the Thrustmaster control panel. The manual and calibration guide disagree about which of B16/B17 is chaff/flare or blackout.';
+photoTplExactViews({
+  id: 'builtin-tm-viper-tqs', name: 'Thrustmaster Viper TQS', brand: 'Thrustmaster', category: 'throttle',
+  match: [{ vendor: '044F', product: '0412', excludeName: 'Mission Pack' }, { name: 'Viper TQS', excludeName: 'Mission Pack' }],
+  notes: viperNotes + ' Select the Mission Pack template if the panel is attached.',
+}, viperViews.filter(v => gripViews.has(v.id)), viperCallouts.filter(c => gripViews.has(c.view!)));
+photoTplExactViews({
+  id: 'builtin-tm-viper-tqs-mission-pack', variantOf: 'builtin-tm-viper-tqs',
+  name: 'Thrustmaster Viper TQS Mission Pack', brand: 'Thrustmaster', category: 'throttle',
+  match: [{ name: 'Viper TQS Mission Pack' }],
+  notes: viperNotes + ' Includes the panel connected through the throttle. Use Firefox for live detection of buttons above 32.',
+}, viperViews, viperCallouts);
 
 export const DEVICE_TEMPLATES: DeviceTemplate[] = ALL;

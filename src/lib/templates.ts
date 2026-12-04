@@ -22,6 +22,8 @@ export interface Callout {
    * encoder: [cw, ccw] or [cw, ccw, push]; switch: one per position; buttons (row): one per button.
    * '' = not assigned yet (device templates whose button numbers depend on the user's configuration: set them in a copy) */
   inputs: string[];
+  /** Optional display names for individual switch positions, in input order. */
+  positionLabels?: string[];
   label?: string;
   group?: string;
   /** point on the device the leader line starts from */
@@ -224,6 +226,8 @@ export function calloutTitle(c: Callout): string {
 }
 /** role of each input of a callout, for display */
 export function inputRole(c: Callout, idx: number): string {
+  const named = c.positionLabels?.[idx];
+  if (named) return named;
   if (c.kind === 'axis' && idx === 2) return 'Press';
   if (c.kind === 'hat') return idx < 4 ? ARROW[HAT_DIRS[idx]] : '●';
   if (c.kind === 'encoder') return idx === 0 ? '⟳' : idx === 1 ? '⟲' : '●';
@@ -426,9 +430,13 @@ export function cleanTemplate(o: unknown, i = 0): DeviceTemplate {
       }
     }
     const inputs = Array.isArray(q.inputs) ? q.inputs.filter((x): x is string => typeof x === 'string' && (x === '' || INPUT_RE.test(x))) : [];
+    const positionLabels = Array.isArray(q.positionLabels)
+      ? q.positionLabels.slice(0, inputs.length).map((label) => typeof label === "string" ? label.trim().slice(0, 40) : "")
+      : [];
     if (!inputs.length) throw new Error(`Template “${t.name}”: callout ${j + 1} has no valid input`);
     return {
       id: typeof q.id === 'string' && q.id ? q.id.slice(0, 40) : uid(), kind, inputs,
+      ...(positionLabels.some(Boolean) ? { positionLabels } : {}),
       ...(typeof q.label === 'string' && q.label.trim() ? { label: q.label.trim().slice(0, CALLOUT_LABEL_MAX) } : {}),
       ...(typeof q.group === 'string' && q.group.trim() ? { group: q.group.trim().slice(0, 40) } : {}),
       anchor: pt(q.anchor), box: pt(q.box ?? q.anchor),
