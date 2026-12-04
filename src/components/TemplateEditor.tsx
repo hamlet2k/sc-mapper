@@ -606,7 +606,7 @@ function InputsEditor({ c, slot, devIn, callouts, pressTarget, setPressTarget, c
       </div>
     );
   }
-  const labels = c.kind === 'encoder' ? ['Clockwise', 'Counter-clockwise', 'Push'] : c.kind === 'switch' ? c.inputs.map((_, i) => `Position ${i + 1}`) : c.kind === 'buttons' ? c.inputs.map((_, i) => `Button ${i + 1}`) : ['Input'];
+  const labels = c.kind === 'encoder' ? ['Clockwise', 'Counter-clockwise', 'Push'] : c.kind === 'switch' ? c.inputs.map((_, i) => c.positionLabels?.[i] || `Position ${i + 1}`) : c.kind === 'buttons' ? c.inputs.map((_, i) => `Button ${i + 1}`) : ['Input'];
   const role = (i: number) => (c.kind === 'encoder' ? ['clockwise', 'counter-clockwise', 'push'][i] : c.kind === 'switch' ? `position ${i + 1}` : `button ${i + 1}`);
   const rowKind = c.kind === 'switch' || c.kind === 'buttons';
   // long rows (keypads, MFD bezels: up to 32 buttons; a switch only when an imported one has over 8): two columns, "1".."32" as the label and the bare

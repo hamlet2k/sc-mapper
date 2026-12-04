@@ -3,11 +3,12 @@
 //   npx tsx scripts/bg-removal.ts        (also run by npm run test:unit)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import * as ort from 'onnxruntime-web';
 import { MODEL_SIDE, alphaBox, applyMask, floodFillMask, formatPhoto, formatSize, modelInput, normalizeMask, resizeMask, type Px } from '../src/lib/photoFormat';
 import { readPng } from './png';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const photo = readPng(`${root}scripts/fixtures/photos/stick-on-white.png`);
 const truth = readPng(`${root}scripts/fixtures/photos/stick-on-white-mask.png`);
 const iou = (px: Px) => {

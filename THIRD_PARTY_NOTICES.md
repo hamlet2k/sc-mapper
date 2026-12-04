@@ -84,6 +84,7 @@ respective manufacturers (Thrustmaster, VIRPIL, VKB, WinCtrl / WINWING, MOZA, Lo
 photographers. They were cut out and resized for the templates and are used only to show where each control sits.
 A few pictures (the MOZA AB6 grip variants, `moza-ab6-mh16-*`, `moza-ab6-carrierace-*`, `moza-ab6-viperace-front`)
 were supplied by the project author rather than taken from vendor sites (see `scripts/device-photos/views.json`).
+The Viper TQS Mission Pack overview and detail crops use the photo supplied with the device request. The reverse grip view uses a [Thrustmaster gallery photo](https://eshop.thrustmaster.com/en_us/viper-tqs-mission-pack.html).
 None of the photos are covered by this repository's MIT License. The same applies to the test fixture photos in
 `scripts/fixtures/photos/`, which are made from one of the product photos.
 
