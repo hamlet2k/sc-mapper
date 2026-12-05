@@ -1245,6 +1245,13 @@ console.log('controllers: duplicates, >128 buttons, Chromium');
     assert.deepEqual(copy.callouts.map(c => c.positionLabels), pack.callouts.map(c => c.positionLabels));
     const inputs = copy.callouts.flatMap(c => c.inputs).sort();
     assert.deepEqual(inputs, [...Array.from({ length: 64 }, (_, i) => 'button' + (i + 1)), 'x', 'y', 'z', 'rotx', 'roty', 'rotz'].sort());
+    const throttle = DEVICE_TEMPLATES.find(t => t.id === 'builtin-tm-viper-tqs')!;
+    for (const template of [throttle, copy]) {
+      const lever = template.callouts.find(c => c.inputs.includes('button16'))!;
+      const chaff = template.callouts.find(c => c.inputs.includes('button17'))!;
+      assert.deepEqual([lever.label, lever.view, lever.inputs], ['Bottom lever', 'reverse', ['button16']]);
+      assert.deepEqual([chaff.label, chaff.view, chaff.inputs], ['Chaff / flare', 'grip', ['button17']]);
+    }
     const rocker = copy.callouts.find(c => c.id === 'rocker-lower')!;
     assert.deepEqual(rocker.inputs, ['button7', 'button20', 'button8']);
     assert.equal(tp.inputRole(rocker, 1), 'Center · Mode B only');

@@ -2728,7 +2728,7 @@ photoTplExactViews({
 const viperViews = viperTqs.views.map(({ image, ...view }) => ({ ...view, photo: image.split('/').pop()!.replace(/\.webp$/, '') }));
 const gripViews = new Set(['grip', 'reverse']);
 const viperCallouts = viperTqs.callouts as Callout[];
-const viperNotes = 'Optional switch positions marked Mode B only require Enable virtual buttons in the Thrustmaster control panel. The manual and calibration guide disagree about which of B16/B17 is chaff/flare or blackout.';
+const viperNotes = 'Optional switch positions marked Mode B only require Enable virtual buttons in the Thrustmaster control panel. Chaff / flare is B17. The small lever under the grip is B16.';
 photoTplExactViews({
   id: 'builtin-tm-viper-tqs', name: 'Thrustmaster Viper TQS', brand: 'Thrustmaster', category: 'throttle',
   match: [{ vendor: '044F', product: '0412', excludeName: 'Mission Pack' }, { name: 'Viper TQS', excludeName: 'Mission Pack' }],
