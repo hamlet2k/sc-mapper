@@ -1,3 +1,4 @@
+import { contextOf, contextsOverlap, modeBucket } from "../lib/groups";
 import game from "./game-catalog.json";
 import type { DefaultAction, OptionTree, Slot } from "../lib/types";
 import { normalizeCombo } from "../lib/inputs";
@@ -215,4 +216,42 @@ export function sharedInputs(groups: Map<string, Binding[]>) {
 }
 export function inputName(input: string) {
   return input.trim() ? input.replace(/\bbutton(\d+)\b/g, "B$1") : "Unbound";
+}
+
+// Use the classic editor's game contexts and activation buckets on each reported device.
+export function conflictingActions(
+  groups: Map<string, Binding[]>,
+  custom: Set<string>,
+) {
+  const byInput = new Map<string, Binding[]>();
+  const conflicts = new Set<string>();
+  for (const rows of groups.values())
+    for (const b of rows) {
+      if (!b.input.trim()) continue;
+      const input = normalizeCombo(b.input);
+      const previous = byInput.get(input) ?? [];
+      for (const other of previous) {
+        if (
+          b.action === other.action ||
+          (!custom.has(actionId(b)) && !custom.has(actionId(other)))
+        )
+          continue;
+        if (
+          !contextsOverlap(contextOf(b.actionmap), contextOf(other.actionmap))
+        )
+          continue;
+        const activation = (row: Binding) =>
+          modeBucket(row.activation_mode || actionFor(row).data?.mode);
+        if (
+          activation(b) === activation(other) &&
+          Number(b.multi_tap || 1) === Number(other.multi_tap || 1)
+        ) {
+          conflicts.add(actionId(b));
+          conflicts.add(actionId(other));
+        }
+      }
+      previous.push(b);
+      byInput.set(input, previous);
+    }
+  return conflicts;
 }

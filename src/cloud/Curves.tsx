@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Ico } from "../components/icons";
 import { GroupEditor } from "../components/DeviceSettings";
 import {
   parseSettings,
@@ -112,21 +113,6 @@ export default function Curves({
             onChange={(e) => setFilter(e.target.value)}
           />
         </label>
-        <label>
-          Control
-          <select
-            aria-label="Control"
-            value={selected?.name ?? ""}
-            onChange={(e) => select(e.target.value)}
-          >
-            {choices.map((g) => (
-              <option key={g.name} value={g.name}>
-                {g.label} · {g.name}
-                {tuned.some((t) => t.name === g.name) ? " •" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
         <button
           title="Reset curves and inversion"
           aria-label="Reset curves and inversion"
@@ -143,25 +129,58 @@ export default function Curves({
               );
           }}
         >
-          ↺
+          <Ico name="reset" />
         </button>
       </div>
-      {selected ? (
-        <GroupEditor
-          key={selected.name}
-          g={selected}
-          path={groups.find((g) => g.name === selected.parent)?.label ?? ""}
-          vals={value(selected.name)}
-          axes={{}}
-          axis=""
-          setAxis={() => {}}
-          preview={false}
-          onPatch={(_, p) => change([selected.name], p)}
-          onReset={() => change([selected.name], reset)}
-        />
-      ) : (
-        <p>No matching controls.</p>
-      )}
+      <div className="device-columns curves-columns">
+        <div className="curve-list">
+          {Array.from(new Set(choices.map((g) => g.parent || ""))).map(
+            (parent) => (
+              <div key={parent}>
+                <h3>
+                  {tree?.groups.find((g) => g.name === parent)?.label ||
+                    "Axis settings"}
+                </h3>
+                {choices
+                  .filter((g) => (g.parent || "") === parent)
+                  .map((g) => (
+                    <button
+                      key={g.name}
+                      aria-label={g.label + " · " + g.name}
+                      aria-pressed={g.name === selected?.name}
+                      onClick={() => select(g.name)}
+                    >
+                      {g.label}
+                      <small>
+                        {tuned.some((t) => t.name === g.name)
+                          ? "Custom"
+                          : "Game default"}
+                      </small>
+                    </button>
+                  ))}
+              </div>
+            ),
+          )}
+        </div>
+        <div className="control-inspector">
+          {selected ? (
+            <GroupEditor
+              key={selected.name}
+              g={selected}
+              path={groups.find((g) => g.name === selected.parent)?.label ?? ""}
+              vals={value(selected.name)}
+              axes={{}}
+              axis=""
+              setAxis={() => {}}
+              preview={false}
+              onPatch={(_, p) => change([selected.name], p)}
+              onReset={() => change([selected.name], reset)}
+            />
+          ) : (
+            <p>No matching controls.</p>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

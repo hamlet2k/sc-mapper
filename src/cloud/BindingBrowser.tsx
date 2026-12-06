@@ -7,6 +7,7 @@ import type { Binding, Mapping } from "./mapping";
 import {
   actions,
   actionFor,
+  conflictingActions,
   binding,
   bindingGroups,
   deviceLabel,
@@ -42,6 +43,8 @@ export function BindingBrowser({
     [mapped, setMapped] = useState(!picking);
   const [shared, setShared] = useState(false),
     [changed, setChanged] = useState(false);
+  const [conflicts, setConflicts] = useState(false),
+    [cleared, setCleared] = useState(false);
   const [closed, setClosed] = useState(() =>
     picking
       ? new Set(Array.from(actions.values(), (a) => a.group))
@@ -51,7 +54,15 @@ export function BindingBrowser({
     () =>
       devices.map((m) => {
         const groups = effectiveGroups(m);
-        return { m, groups, inputs: sharedInputs(groups) };
+        return {
+          m,
+          groups,
+          inputs: sharedInputs(groups),
+          conflicts: conflictingActions(
+            groups,
+            new Set(bindingGroups(m.bindings).keys()),
+          ),
+        };
       }),
     [devices],
   );
@@ -73,6 +84,7 @@ export function BindingBrowser({
         a: Action;
         marks: { m: Mapping; input: string }[];
         edited: boolean;
+        added: boolean;
         shared: boolean;
       }[]
     >();
@@ -91,6 +103,11 @@ export function BindingBrowser({
           ?.some((b) => (inputs.get(normalizeCombo(b.input))?.size ?? 0) > 1),
       );
       if (
+        (conflicts && !scope.some((s) => s.conflicts.has(a.id))) ||
+        (cleared &&
+          !scope.some((s) =>
+            s.groups.get(a.id)?.some((b) => !b.input.trim()),
+          )) ||
         (mapped && !marks.length && !edited) ||
         (shared && !isShared) ||
         (changed && !edited)
@@ -116,10 +133,31 @@ export function BindingBrowser({
       )
         continue;
       if (!sections.has(a.group)) sections.set(a.group, []);
-      sections.get(a.group)!.push({ a, marks, edited, shared: isShared });
+      sections
+        .get(a.group)!
+        .push({
+          a,
+          marks,
+          edited,
+          added:
+            edited &&
+            !before?.get(a.id)?.some((b) => b.input.trim()) &&
+            !!scope[0].groups.get(a.id)?.some((b) => b.input.trim()),
+          shared: isShared,
+        });
     }
     return sections;
-  }, [before, scope, search, mapped, shared, changed, control]);
+  }, [
+    before,
+    scope,
+    search,
+    mapped,
+    shared,
+    changed,
+    control,
+    conflicts,
+    cleared,
+  ]);
   const toggle = (name: string) =>
     setClosed((old) => {
       const next = new Set(old);
@@ -147,6 +185,21 @@ export function BindingBrowser({
         </button>
         <button aria-pressed={shared} onClick={() => setShared(!shared)}>
           Shared input
+        </button>
+        <button
+          aria-pressed={conflicts}
+          onClick={() => setConflicts(!conflicts)}
+        >
+          Conflicts
+        </button>
+        <button
+          aria-pressed={cleared}
+          onClick={() => {
+            setCleared(!cleared);
+            if (!cleared) setMapped(false);
+          }}
+        >
+          Cleared
         </button>
         {reported && (
           <button
@@ -176,7 +229,7 @@ export function BindingBrowser({
               {closed.has(group) ? "▸" : "▾"} {group} <span>{rows.length}</span>
             </button>
             {!closed.has(group) &&
-              rows.map(({ a, marks, edited, shared: isShared }) => (
+              rows.map(({ a, marks, edited, added, shared: isShared }) => (
                 <div className="action-row" key={a.id}>
                   <div>
                     {current ? (
@@ -189,7 +242,11 @@ export function BindingBrowser({
                     ) : (
                       <strong>{a.label}</strong>
                     )}
-                    {edited && <span className="status-chip">Changed</span>}
+                    {edited && (
+                      <span className="status-chip">
+                        {added ? "New" : "Changed"}
+                      </span>
+                    )}
                     {isShared && <span className="status-chip">Shared</span>}
                     <small>{a.id}</small>
                   </div>

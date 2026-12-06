@@ -265,9 +265,40 @@ try {
   const original =
     devices.find((d) => d.mapping.bindings.some((b) => b.input.trim())) ||
     devices[0];
+  if (process.env.SC_WORKSPACE_SHOTS) {
+    const ursa = page
+      .getByRole("navigation", { name: "Reported devices" })
+      .getByRole("button", { name: /Ursa.*Minor/i })
+      .first();
+    await page.getByRole("navigation", { name: "Reported devices" }).waitFor();
+    if (await ursa.count()) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await ursa.click();
+      await page
+        .getByRole("button", { name: /Grips \(rear\) and levers/i })
+        .click();
+      await page
+        .getByRole("button", { name: /Knob.*3.pos/i })
+        .first()
+        .click();
+      await page
+        .locator(".position-choices button")
+        .filter({ hasText: "B32" })
+        .click();
+      await page
+        .locator(".diagram-scroll img")
+        .first()
+        .evaluate((img) => img.decode());
+      await page.screenshot({
+        path: process.env.SC_WORKSPACE_SHOTS + "/web-device.png",
+      });
+    }
+  }
   await page
-    .getByLabel("Device", { exact: true })
-    .selectOption(original.device_key);
+    .getByRole("navigation", { name: "Reported devices" })
+    .getByRole("button", { name: original.mapping.device.name, exact: false })
+    .first()
+    .click();
   await page
     .getByRole("heading", { name: original.mapping.device.name, exact: false })
     .waitFor();

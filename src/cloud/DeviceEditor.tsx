@@ -5,7 +5,11 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
+  type ReactNode,
 } from "react";
+import { Ico } from "../components/icons";
+import { splitCombo } from "../lib/templates";
 import { cloud } from "./client";
 import { download, saveItem } from "./library";
 import {
@@ -40,8 +44,12 @@ export function DeviceEditor({
   dirty,
   initialAction,
   libraryMapping,
+  refreshControl,
+  peers,
 }: {
   device?: CloudDevice;
+  peers?: Mapping[];
+  refreshControl?: ReactNode;
   libraryMapping?: Mapping;
   owner: string;
   refresh: () => void;
@@ -54,7 +62,11 @@ export function DeviceEditor({
     m = h.now;
   const [section, show] = useState<
     "Bindings" | "Diagram" | "Curves and inversion"
-  >("Bindings");
+  >(
+    initialAction || (!m.device.template && m.device.jsSlot < 1001)
+      ? "Bindings"
+      : "Diagram",
+  );
   const [selected, select] = useState<Action | null>(
     () =>
       actions.get(initialAction || "") ??
@@ -65,9 +77,18 @@ export function DeviceEditor({
         : null) ??
       null,
   );
+  const [callout, setCallout] = useState<{
+    name: string;
+    positions: { input: string; label: string }[];
+  }>({ name: "", positions: [] });
   const [control, setControl] = useState(""),
     [picker, pick] = useState(false),
     [loading, load] = useState(false);
+  const modal = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (picker) modal.current?.showModal();
+    else modal.current?.close();
+  }, [picker]);
   const [status, notify] = useState(""),
     [busy, working] = useState(false);
   const conflict = !!d?.pending && d.base_hash !== d.content_hash;
@@ -132,6 +153,15 @@ export function DeviceEditor({
     return () => window.removeEventListener("keydown", shortcut);
   }, [busy, undo, redo]);
   const devices = useMemo(() => [m], [m]);
+  const pickerDevices = useMemo(() => [m, ...(peers ?? [])], [m, peers]);
+  const otherInputs = useMemo(() => {
+    if (!selected) return [];
+    return (peers ?? []).flatMap((p) =>
+      (effectiveGroups(p).get(selected.id) ?? [])
+        .filter((b) => b.input.trim())
+        .map((b) => inputName(b.input) + " · " + deviceLabel(p)),
+    );
+  }, [peers, selected]);
   const active = useMemo(
     () =>
       [...effectiveGroups(m).values()].flatMap((bs) =>
@@ -177,44 +207,157 @@ export function DeviceEditor({
       working(false);
     }
   }
+  const boundHere = [
+    ...new Map(
+      active
+        .filter((b) => control && splitCombo(b.input).main === control)
+        .map((b) => {
+          const a = actionFor(b);
+          return [a.id, a];
+        }),
+    ).values(),
+  ];
+  function focus(name: string, positions: typeof callout.positions) {
+    setCallout({ name, positions });
+    setControl(positions[0]?.input ?? "");
+    select(null);
+    pick(false);
+    if (name && window.matchMedia("(max-width: 820px)").matches)
+      requestAnimationFrame(() =>
+        document
+          .querySelector(".control-inspector")
+          ?.scrollIntoView({ block: "start" }),
+      );
+  }
+  const pickerButton = (
+    <button
+      className="add-binding"
+      onClick={() => {
+        pick(!picker);
+        select(null);
+      }}
+    >
+      <Ico name={picker ? "close" : "plus"} />
+      {picker ? "Close action picker" : "Add a new binding"}
+    </button>
+  );
   return (
     <section className="device-workspace">
-      <h2>{deviceLabel(m)}</h2>
-      <p role="status">
-        {conflict
-          ? "Conflict: Windows changed after this edit was queued."
-          : d?.pending
-            ? "Pending sync with this computer."
-            : d
-              ? "Last reported by the desktop."
-              : "Private library copy."}{" "}
-        {modified ? "Unqueued edits." : ""}
-      </p>
       <fieldset className="workspace-fields" disabled={busy}>
-        {d && (
-          <MappingChanges
-            current={m}
-            reported={reported}
-            update={update}
-            conflict={conflict}
-          />
-        )}
-        <div className="controls">
-          {d && (
-            <button
-              className="primary"
-              disabled={!modified && !conflict}
-              onClick={() => void submit(m)}
+        <div className="workspace-heading">
+          <div>
+            <h2 aria-label={deviceLabel(m)}>
+              {m.device.jsSlot < 1000 && (
+                <span className="slot-tag">JS{m.device.jsSlot}</span>
+              )}
+              {m.device.name}
+            </h2>
+            <small className="device-meta">
+              {[m.device.vidPid, m.device.template?.name]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+          </div>
+          <div className="heading-actions">
+            {refreshControl}
+            {d && (
+              <button
+                className="primary"
+                disabled={!modified && !conflict}
+                onClick={() => void submit(m)}
+              >
+                <Ico name="export" />
+                {conflict
+                  ? "Queue reviewed mapping"
+                  : "Queue for this computer"}
+              </button>
+            )}
+            <details
+              className="mapping-menu"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget))
+                  e.currentTarget.open = false;
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.currentTarget.open = false;
+                  e.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
             >
-              {conflict ? "Queue reviewed mapping" : "Queue for this computer"}
-            </button>
-          )}
-          <button disabled={!h.before.length} onClick={undo}>
-            Undo
-          </button>
-          <button disabled={!h.after.length} onClick={redo}>
-            Redo
-          </button>
+              <summary aria-label="Mapping tools" title="Mapping tools">
+                <Ico name="more" />
+              </summary>
+              <div
+                onClick={(e) => {
+                  const menu = e.currentTarget.closest("details");
+                  if (menu) menu.open = false;
+                }}
+              >
+                <button onClick={() => load(!loading)} aria-expanded={loading}>
+                  <Ico name="import" />
+                  Import mapping
+                </button>
+                <button
+                  onClick={() => {
+                    try {
+                      checkedMapping(m);
+                      download(fileName(m.device.name), {
+                        ...m,
+                        savedAt: new Date().toISOString(),
+                      });
+                    } catch (e) {
+                      notify((e as Error).message);
+                    }
+                  }}
+                >
+                  <Ico name="export" />
+                  Download mapping
+                </button>
+                <button
+                  onClick={async () => {
+                    working(true);
+                    try {
+                      checkedMapping(m);
+                      await saveItem(owner, {
+                        name: m.device.name,
+                        kind: "mapping",
+                        value: m,
+                      });
+                      notify("Saved to your library.");
+                      if (!d) {
+                        dirty(false);
+                        refresh();
+                      }
+                    } catch (e) {
+                      notify((e as Error).message);
+                    } finally {
+                      working(false);
+                    }
+                  }}
+                >
+                  <Ico name="copy" />
+                  Save a library copy
+                </button>
+                <button onClick={() => window.print()}>
+                  <Ico name="print" />
+                  Print bindings
+                </button>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div className="sync-line">
+          <span role="status">
+            {conflict
+              ? "Conflict: Windows changed after this edit was queued."
+              : d?.pending
+                ? "Pending sync with this computer."
+                : d
+                  ? "Last reported by the desktop."
+                  : "Private library copy."}
+          </span>
+          {modified && <span>Unqueued edits.</span>}
           {d?.pending && (
             <button
               onClick={() => {
@@ -230,51 +373,14 @@ export function DeviceEditor({
             </button>
           )}
         </div>
-        <div className="controls">
-          <button onClick={() => load(!loading)} aria-expanded={loading}>
-            Import mapping
-          </button>
-          <button
-            onClick={() => {
-              try {
-                checkedMapping(m);
-                download(fileName(m.device.name), {
-                  ...m,
-                  savedAt: new Date().toISOString(),
-                });
-              } catch (e) {
-                notify((e as Error).message);
-              }
-            }}
-          >
-            Download mapping
-          </button>
-          <button
-            onClick={async () => {
-              working(true);
-              try {
-                checkedMapping(m);
-                await saveItem(owner, {
-                  name: m.device.name,
-                  kind: "mapping",
-                  value: m,
-                });
-                notify("Saved to your library.");
-                if (!d) {
-                  dirty(false);
-                  refresh();
-                }
-              } catch (e) {
-                notify((e as Error).message);
-              } finally {
-                working(false);
-              }
-            }}
-          >
-            Save a library copy
-          </button>
-          <button onClick={() => window.print()}>Print bindings</button>
-        </div>
+        {d && (
+          <MappingChanges
+            current={m}
+            reported={reported}
+            update={update}
+            conflict={conflict}
+          />
+        )}
         {loading && (
           <MappingTransfer
             target={m}
@@ -283,115 +389,229 @@ export function DeviceEditor({
             close={() => load(false)}
           />
         )}
-        <div className="controls section-tabs">
-          {(["Bindings", "Diagram", "Curves and inversion"] as const)
-            .filter(
-              (s) => s !== "Curves and inversion" || axisTree(m.device.jsSlot),
-            )
-            .map((s) => (
-              <button
-                aria-pressed={section === s}
-                key={s}
-                onClick={() => {
-                  show(s);
-                  setControl("");
-                  select(null);
-                  pick(false);
-                }}
-              >
-                {s}
-              </button>
-            ))}
-        </div>
-        <Suspense fallback={<p>Loading controls…</p>}>
-          {section === "Curves and inversion" && (
-            <Curves mapping={m} update={update} />
+        <div className="device-tabs">
+          <button
+            aria-pressed={section !== "Curves and inversion"}
+            onClick={() => {
+              if (section === "Curves and inversion") show("Diagram");
+            }}
+          >
+            <Ico name="joystick" />
+            Buttons
+          </button>
+          {axisTree(m.device.jsSlot) && (
+            <button
+              aria-label="Curves and inversion"
+              aria-pressed={section === "Curves and inversion"}
+              onClick={() => show("Curves and inversion")}
+            >
+              <Ico name="curve" />
+              Curves
+            </button>
           )}
-          {section === "Diagram" && (
-            <Diagram
-              owner={owner}
-              mapping={m}
-              choose={(k) => {
-                setControl(k);
-                pick(false);
-                select(null);
-                show("Bindings");
-              }}
-            />
-          )}
-        </Suspense>
-        {section === "Bindings" && (
-          <>
-            <div className="controls">
-              <button
-                onClick={() => {
-                  pick(!picker);
-                  select(null);
-                }}
-              >
-                {picker ? "Close action picker" : "＋ Add a new binding"}
-              </button>
-              {control && (
-                <button onClick={() => setControl("")}>
-                  Clear filter · {inputName(control)} ×
-                </button>
-              )}
-              <button
-                disabled={!active.length}
-                onClick={() => {
-                  if (confirm("Clear all bindings on " + deviceLabel(m) + "?"))
-                    update(clearDevice(m));
-                }}
-              >
-                Clear mappings
-              </button>
-              {canRestore && (
+          <div className="tab-tools">
+            <button
+              title="Undo"
+              aria-label="Undo"
+              disabled={!h.before.length}
+              onClick={undo}
+            >
+              <Ico name="undo" />
+            </button>
+            <button
+              title="Redo"
+              aria-label="Redo"
+              disabled={!h.after.length}
+              onClick={redo}
+            >
+              <Ico name="undo" style={{ transform: "scaleX(-1)" }} />
+            </button>
+            {section !== "Curves and inversion" && (
+              <>
                 <button
+                  aria-label="Clear mappings"
+                  title="Clear mappings"
+                  disabled={!active.length}
                   onClick={() => {
                     if (
-                      confirm(
-                        "Restore the factory bindings on " +
-                          deviceLabel(m) +
-                          "?",
-                      )
+                      confirm("Clear all bindings on " + deviceLabel(m) + "?")
                     )
-                      update(restoreDevice(m));
+                      update(clearDevice(m));
                   }}
                 >
-                  Reset bindings to game defaults
+                  <Ico name="trash" />
                 </button>
+                {canRestore && (
+                  <button
+                    aria-label="Reset bindings to game defaults"
+                    title="Reset bindings to game defaults"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Restore the factory bindings on " +
+                            deviceLabel(m) +
+                            "?",
+                        )
+                      )
+                        update(restoreDevice(m));
+                    }}
+                  >
+                    <Ico name="reset" />
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+        {section === "Curves and inversion" ? (
+          <Suspense fallback={<p>Loading curves…</p>}>
+            <Curves mapping={m} update={update} />
+          </Suspense>
+        ) : (
+          <div className="device-columns">
+            <div className="device-content">
+              <div className="view-tools">
+                <button
+                  title="Diagram"
+                  aria-label="Diagram"
+                  aria-pressed={section === "Diagram"}
+                  onClick={() => {
+                    show("Diagram");
+                    pick(false);
+                  }}
+                >
+                  <Ico name="image" />
+                </button>
+                <button
+                  title="Binding list"
+                  aria-label="Binding list"
+                  aria-pressed={section === "Bindings"}
+                  onClick={() => {
+                    show("Bindings");
+                    pick(false);
+                  }}
+                >
+                  <Ico name="list" />
+                </button>
+              </div>
+              {section === "Diagram" ? (
+                <Suspense fallback={<p>Loading device picture…</p>}>
+                  <Diagram
+                    owner={owner}
+                    mapping={m}
+                    reported={reported}
+                    choose={focus}
+                  />
+                </Suspense>
+              ) : (
+                <BindingBrowser
+                  devices={devices}
+                  current={m}
+                  reported={reported}
+                  onEdit={(a) => {
+                    focus("", []);
+                    select(a);
+                  }}
+                />
               )}
             </div>
-            {selected && (
-              <ActionPanel
-                key={selected.id + control}
-                a={selected}
-                mapping={m}
-                reported={reported}
-                preferred={control}
-                update={update}
-                close={() => select(null)}
-              />
-            )}
-            <BindingBrowser
-              key={picker ? "picker" : "list"}
-              picking={picker}
-              devices={devices}
-              current={m}
-              reported={reported}
-              control={picker ? undefined : control}
-              onEdit={(a) => {
-                select(a);
-                pick(false);
-                requestAnimationFrame(() =>
-                  document
-                    .querySelector(".action-panel[aria-label]")
-                    ?.scrollIntoView({ block: "nearest" }),
-                );
-              }}
-            />
-          </>
+            <aside className="control-inspector" aria-label="Binding inspector">
+              {callout.name && (
+                <>
+                  <h3>{callout.name}</h3>
+                  <div className="position-choices">
+                    {callout.positions.map((pos) => (
+                      <button
+                        aria-pressed={control === pos.input}
+                        key={pos.input}
+                        onClick={() => {
+                          setControl(pos.input);
+                          select(null);
+                          pick(false);
+                        }}
+                      >
+                        {pos.label}
+                        {pos.label !== inputName(pos.input) &&
+                          " · " + inputName(pos.input)}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {selected ? (
+                <ActionPanel
+                  key={selected.id + control}
+                  a={selected}
+                  mapping={m}
+                  reported={reported}
+                  preferred={control}
+                  update={update}
+                  close={() => select(null)}
+                />
+              ) : (
+                boundHere.map((a) => (
+                  <button
+                    className="bound-card"
+                    key={a.id}
+                    onClick={() => select(a)}
+                  >
+                    <small className="eyebrow">{a.group}</small>
+                    <strong>{a.label}</strong>
+                    <small>{a.id}</small>
+                  </button>
+                ))
+              )}
+              {!selected && !boundHere.length && (
+                <p>
+                  {control
+                    ? "No actions bound to " + inputName(control) + "."
+                    : section === "Diagram"
+                      ? "Select a control on the picture to see and change its bindings."
+                      : "Select an action to see and change its bindings."}
+                </p>
+              )}
+              {otherInputs.length > 0 && (
+                <div className="other-inputs">
+                  <small>Also bound on</small>
+                  {[...new Set(otherInputs)].map((v) => (
+                    <small key={v}>{v}</small>
+                  ))}
+                </div>
+              )}
+              {pickerButton}
+            </aside>
+          </div>
         )}
+        <dialog
+          ref={modal}
+          className="action-picker"
+          aria-labelledby="action-picker-title"
+          onCancel={() => pick(false)}
+        >
+          {picker && (
+            <>
+              <div className="workspace-heading">
+                <h2 id="action-picker-title">Add a new binding</h2>
+                <button
+                  aria-label="Close action picker"
+                  onClick={() => pick(false)}
+                >
+                  <Ico name="close" />
+                </button>
+              </div>
+              <BindingBrowser
+                picking
+                devices={pickerDevices}
+                current={m}
+                reported={reported}
+                onEdit={(a) => {
+                  select(a);
+                  pick(false);
+                }}
+              />
+            </>
+          )}
+        </dialog>
       </fieldset>
       <p role="status">{status}</p>
       <div className="print-bindings">

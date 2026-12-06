@@ -3,6 +3,7 @@ import { DeviceCanvas } from "../components/DeviceCanvas";
 import { keyLabel } from "../lib/inputs";
 import { MAIN, NAV, NUMPAD, MOUSE } from "../lib/keyboardLayout";
 import {
+  inputRole,
   coveredInputs,
   splitCombo,
   cleanTemplate,
@@ -13,6 +14,10 @@ import { portable } from "./library";
 import type { Mapping } from "./mapping";
 import {
   actionFor,
+  actionId,
+  bindingGroups,
+  conflictingActions,
+  sameBindings,
   effectiveGroups,
   inputName,
   slotKind,
@@ -43,10 +48,15 @@ export default function DeviceDiagram({
   owner,
   mapping,
   choose,
+  reported,
 }: {
   owner: string;
   mapping: Mapping;
-  choose: (control: string) => void;
+  reported: Mapping;
+  choose: (
+    label: string,
+    positions: { input: string; label: string }[],
+  ) => void;
 }) {
   const slot = slotKind(mapping.device.jsSlot),
     mounted = mapping.device.template;
@@ -57,7 +67,44 @@ export default function DeviceDiagram({
   const [template, setTemplate] = useState<DeviceTemplate | null>(null),
     [status, setStatus] = useState("");
   const [callout, select] = useState(""),
-    [view, setView] = useState("");
+    [chosenView, setView] = useState("");
+  const [search, setSearch] = useState(""),
+    [filters, setFilters] = useState<string[]>([]);
+  const marks = useMemo(() => {
+    const result = new Map<string, Set<string>>();
+    function flag(input: string, value: string) {
+      if (!input.trim()) return;
+      const key = splitCombo(input).main;
+      const tags = result.get(key) ?? new Set();
+      tags.add(value);
+      result.set(key, tags);
+    }
+    const groups = effectiveGroups(mapping),
+      before = effectiveGroups(reported);
+    const conflicts = conflictingActions(
+      groups,
+      new Set(bindingGroups(mapping.bindings).keys()),
+    );
+    const uses = new Map<string, Set<string>>();
+    for (const id of new Set([...groups.keys(), ...before.keys()])) {
+      const next = groups.get(id) ?? [],
+        old = before.get(id) ?? [];
+      if (!sameBindings(next, old))
+        for (const b of [...next, ...old]) flag(b.input, "Changed");
+      for (const b of old)
+        if (b.input.trim() && !next.some((n) => n.input === b.input))
+          flag(b.input, "Cleared");
+      for (const b of next) {
+        if (!b.input.trim()) continue;
+        const ids = uses.get(b.input) ?? new Set();
+        ids.add(actionId(b));
+        uses.set(b.input, ids);
+        if (conflicts.has(id)) flag(b.input, "Conflicts");
+      }
+    }
+    for (const [input, ids] of uses) if (ids.size > 1) flag(input, "Shared");
+    return result;
+  }, [mapping, reported]);
   const inputs = useMemo(() => {
     const result = new Map<string, string[]>();
     for (const rows of effectiveGroups(mapping).values())
@@ -79,7 +126,7 @@ export default function DeviceDiagram({
       .then((t) => {
         if (active) {
           setTemplate(t);
-          setView(t?.views?.[0]?.id ?? "");
+          setView("");
           setStatus(
             t
               ? ""
@@ -95,32 +142,62 @@ export default function DeviceDiagram({
     };
   }, [id, owner, slot]);
   if (slot === "kb" || slot === "mo") {
-    const rows =
-      slot === "mo"
-        ? [MOUSE]
-        : [...MAIN, ...NAV]
-            .map((row) => row.flatMap((k) => ("k" in k ? [k.k] : [""])))
-            .concat([NUMPAD.map((k) => k[0])]);
+    const keyButton = (key: string, label = keyLabel(key, slot)) => (
+      <button
+        aria-label={label}
+        title={(inputs.get(key) ?? []).join(", ") || label}
+        className={inputs.has(key) ? "assigned-key" : ""}
+        aria-pressed={callout === key}
+        onClick={() => {
+          select(key);
+          choose(label, [{ input: key, label }]);
+        }}
+      >
+        {label}
+      </button>
+    );
+    if (slot === "mo")
+      return (
+        <div className="mouse-buttons" aria-label="Mouse controls">
+          {MOUSE.map((key) => (
+            <div key={key}>{keyButton(key)}</div>
+          ))}
+        </div>
+      );
     return (
-      <div className="key-board" aria-label={mapping.device.name}>
-        {rows.map((row, i) => (
-          <div key={i}>
-            {row.map((key, j) =>
-              key ? (
-                <button
-                  className={inputs.has(key) ? "assigned-key" : ""}
-                  key={key}
-                  title={(inputs.get(key) ?? []).join(", ") || key}
-                  onClick={() => choose(key)}
-                >
-                  {keyLabel(key, slot)}
-                </button>
-              ) : (
-                <span key={j} />
-              ),
-            )}
+      <div className="keyboard-scroll">
+        <div className="physical-keyboard" aria-label="Keyboard controls">
+          {[MAIN, NAV].map((section, i) => (
+            <div className="keyboard-section" key={i}>
+              {section.map((row, i) => (
+                <div className="key-row" key={i}>
+                  {row.map((k, j) =>
+                    "k" in k ? (
+                      <div key={j} style={{ flex: k.w ?? 1 }}>
+                        {keyButton(k.k, k.label)}
+                      </div>
+                    ) : (
+                      <span key={j} style={{ flex: k.gap }} />
+                    ),
+                  )}
+                </div>
+              ))}
+            </div>
+          ))}
+          <div className="keyboard-numpad">
+            {NUMPAD.map(([key, col, row, w, h]) => (
+              <div
+                key={key}
+                style={{
+                  gridArea:
+                    row - 1 + " / " + col + " / span " + h + " / span " + w,
+                }}
+              >
+                {keyButton(key)}
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
       </div>
     );
   }
@@ -131,89 +208,169 @@ export default function DeviceDiagram({
           "Choose a mounted template in Windows to see its device picture."}
       </p>
     );
-  const selected = template.callouts.find((c) => c.id === callout);
+  const first = template.views?.[0]?.id;
+  const counts = new Map<string, number>();
+  for (const c of template.callouts) {
+    const v = c.view ?? first;
+    if (v && coveredInputs(c).some((i) => inputs.has(i)))
+      counts.set(v, (counts.get(v) ?? 0) + 1);
+  }
+  const view =
+    chosenView ||
+    (template.views?.length &&
+      template.views.reduce((best, v) =>
+        (counts.get(v.id) ?? 0) > (counts.get(best.id) ?? 0) ? v : best,
+      ).id) ||
+    "";
+  const visible = template.callouts.filter(
+    (c) => !view || (c.view ?? template.views?.[0]?.id) === view,
+  );
+  function selectCallout(id: string) {
+    select(id);
+    const c = template!.callouts.find((c) => c.id === id);
+    if (c)
+      choose(
+        c.label || c.id,
+        coveredInputs(c).map((input) => ({
+          input,
+          label:
+            (c.inputs.includes(input) &&
+              inputRole(c, c.inputs.indexOf(input))) ||
+            inputName(input),
+        })),
+      );
+  }
+  const match = (keys: string[], label: string) =>
+    filters.every((f) => keys.some((k) => marks.get(k)?.has(f))) &&
+    [label, ...keys, ...keys.flatMap((k) => inputs.get(k) ?? [])]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
   return (
-    <section aria-label="Device picture">
-      <div className="controls">
-        <strong>{template.name}</strong>
-        {!!template.views?.length && (
-          <label>
-            View
-            <select
-              aria-label="View"
-              value={view}
-              onChange={(e) => {
-                setView(e.target.value);
+    <section className="diagram-panel" aria-label="Device picture">
+      {!!template.views?.length && (
+        <div className="view-switch" role="group" aria-label="Photo views">
+          {template.views.map((v) => (
+            <button
+              aria-pressed={v.id === view}
+              key={v.id}
+              onClick={() => {
+                setView(v.id);
                 select("");
+                choose("", []);
               }}
             >
-              {template.views.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label>
-          Control
-          <select
-            aria-label="Control"
-            value={callout}
-            onChange={(e) => select(e.target.value)}
-          >
-            <option value="">Choose a control</option>
-            {template.callouts
-              .filter(
-                (c) => !view || (c.view ?? template.views?.[0]?.id) === view,
+              {v.label} <small>{counts.get(v.id) ?? 0}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="diagram-filters">
+        <input
+          aria-label="Find a control"
+          type="search"
+          placeholder="Find a control or binding…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {["Changed", "Conflicts", "Shared", "Cleared"].map((f) => (
+          <button
+            key={f}
+            aria-pressed={filters.includes(f)}
+            onClick={() =>
+              setFilters(
+                filters.includes(f)
+                  ? filters.filter((q) => q !== f)
+                  : [...filters, f],
               )
-              .map((c) => (
-                <option value={c.id} key={c.id}>
-                  {c.label || c.id}
-                </option>
-              ))}
-          </select>
-        </label>
+            }
+          >
+            {f}
+          </button>
+        ))}
       </div>
       <div className="diagram-scroll">
         <DeviceCanvas
           template={template}
           view={view || undefined}
-          minWidth={530}
+          minWidth={480}
           selected={callout}
-          onSelect={select}
+          onSelect={selectCallout}
           stateOf={(c) => ({
             active: false,
-            tone: coveredInputs(c).some((i) => inputs.has(i))
+            dim: !match(coveredInputs(c), c.label || c.id),
+            tone: coveredInputs(c).some((k) => inputs.has(k))
               ? "bound"
               : "unbound",
           })}
-          renderLabel={(c) => (
-            <>
-              <b>{c.label || c.id}</b>
-              <div>
-                {coveredInputs(c)
-                  .flatMap((i) => inputs.get(i) || [])
-                  .join(" · ") ||
-                  c.inputs.filter(Boolean).map(inputName).join(" · ")}
-              </div>
-            </>
-          )}
+          renderLabel={(c) => {
+            const keys = coveredInputs(c);
+            const labels = keys.flatMap((k) => {
+              const names = inputs.get(k) ?? [];
+              if (!names.length) return [];
+              const idx = c.inputs.indexOf(k);
+              const role =
+                keys.length > 1 && idx >= 0
+                  ? inputRole(c, idx) || inputName(k)
+                  : "";
+              return [
+                (role ? role + "  " : "") +
+                  names[0] +
+                  (names.length > 1 ? " +" + (names.length - 1) : ""),
+              ];
+            });
+            return (
+              <button
+                className="diagram-label"
+                aria-label={c.label || c.id}
+                aria-pressed={c.id === callout}
+                onClick={() => selectCallout(c.id)}
+              >
+                <b>{c.label || c.id}</b>
+                {labels.length ? (
+                  labels
+                    .slice(0, 3)
+                    .map((name, i) => <span key={i}>{name}</span>)
+                ) : (
+                  <span>—</span>
+                )}
+                {labels.length > 3 && <small>+{labels.length - 3} more</small>}
+              </button>
+            );
+          }}
         />
       </div>
-      {selected && (
-        <div className="controls">
-          <strong>{selected.label || selected.id}</strong>
-          {coveredInputs(selected).map((k, i) => (
-            <button key={k} onClick={() => choose(k)}>
-              {inputName(k)}
-              {selected.positionLabels?.[i]
-                ? " · " + selected.positionLabels[i]
-                : ""}
-            </button>
-          ))}
-        </div>
+      {(filters.length > 0 || search.trim()) && (
+        <small role="status">
+          {
+            visible.filter((c) => match(coveredInputs(c), c.label || c.id))
+              .length
+          }{" "}
+          matching controls in this view
+        </small>
       )}
+      {(() => {
+        const drawn = new Set(template.callouts.flatMap(coveredInputs));
+        const extra = Array.from(inputs.keys()).filter((k) => !drawn.has(k));
+        return (
+          extra.length > 0 && (
+            <div className="extra-controls">
+              <small>Not on the picture ({extra.length})</small>
+              {extra.map((k) => (
+                <button
+                  key={k}
+                  onClick={() => {
+                    select("");
+                    choose(inputName(k), [{ input: k, label: inputName(k) }]);
+                  }}
+                >
+                  {inputName(k)} · {inputs.get(k)?.[0]}
+                </button>
+              ))}
+            </div>
+          )
+        );
+      })()}
     </section>
   );
 }

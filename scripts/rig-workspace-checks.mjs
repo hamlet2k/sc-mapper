@@ -56,9 +56,8 @@ export async function checkRigWorkspace(page, client, owner) {
   const button = (name) => page.getByRole("button", { name, exact: true });
   await button("Refresh").click();
   await page.getByLabel("Computer", { exact: true }).selectOption(rig.id);
-  await page
-    .getByLabel("Device", { exact: true })
-    .selectOption(stick.device_key);
+  await button("Test throttle (JS7)").click();
+  await button("Binding list").click();
   await button("Shared input").click();
   assert.equal(
     await button("Shared input").getAttribute("aria-pressed"),
@@ -87,19 +86,26 @@ export async function checkRigWorkspace(page, client, owner) {
   await button("Game default").click();
   await button("Close").click();
   await button("Diagram").click();
-  await page.getByLabel("View", { exact: true }).selectOption({ index: 1 });
+  await page
+    .getByRole("group", { name: "Photo views" })
+    .getByRole("button")
+    .nth(1)
+    .click();
   assert.ok(await page.locator("[data-testid=device-canvas-view]").count());
-  await page.getByLabel("Control", { exact: true }).selectOption({ index: 1 });
+  await page.locator(".diagram-label").first().click();
+  assert.ok(
+    (await page
+      .locator(".control-inspector .position-choices button")
+      .count()) > 0,
+  );
   const photo = page.locator(".diagram-scroll img").first();
   await photo.evaluate((img) => img.decode());
   assert.ok(await photo.evaluate((img) => img.naturalWidth > 0));
   if (process.env.SC_WORKSPACE_SHOTS)
-    await page
-      .locator(".diagram-scroll")
-      .screenshot({
-        path: process.env.SC_WORKSPACE_SHOTS + "/diagram.png",
-        animations: "disabled",
-      });
+    await page.locator(".diagram-scroll").screenshot({
+      path: process.env.SC_WORKSPACE_SHOTS + "/diagram.png",
+      animations: "disabled",
+    });
   const oldViewport = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(
@@ -108,11 +114,23 @@ export async function checkRigWorkspace(page, client, owner) {
     ),
     "Diagram fits a phone width",
   );
+  if (process.env.SC_WORKSPACE_SHOTS)
+    await page.screenshot({
+      path: process.env.SC_WORKSPACE_SHOTS + "/web-mobile.png",
+    });
+  await button("Navigation").click();
+  await button("Devices").click();
+  await page
+    .locator(".devices-overview")
+    .getByRole("button", { name: /Test throttle/ })
+    .click();
   await page.setViewportSize(oldViewport);
   await button("Curves and inversion").click();
-  await page
-    .getByLabel("Control", { exact: true })
-    .selectOption("flight_move_pitch");
+  await button("Flight (Pitch) · flight_move_pitch").click();
+  if (process.env.SC_WORKSPACE_SHOTS)
+    await page.screenshot({
+      path: process.env.SC_WORKSPACE_SHOTS + "/web-curves.png",
+    });
   assert.equal(
     await page.getByLabel("Invert", { exact: true }).inputValue(),
     "1",
@@ -136,7 +154,8 @@ export async function checkRigWorkspace(page, client, owner) {
   assert.match(pending.optionsXml, /future_motion untouched="yes"/);
   assert.doesNotMatch(pending.optionsXml, /flight_move_pitch/);
   assert.deepEqual(pending.bindings, stick.mapping.bindings);
-  await page.getByLabel("Device", { exact: true }).selectOption(kb.device_key);
+  await button("Test keyboard").click();
+  await button("Binding list").click();
   await page.getByLabel("Find a binding").fill(keyboardMap + "/jump");
   await page.locator(".action-name").first().click();
   await page
@@ -150,9 +169,8 @@ export async function checkRigWorkspace(page, client, owner) {
     (await read(kb)).bindings.map((b) => b.input),
     ["space"],
   );
-  await page
-    .getByLabel("Device", { exact: true })
-    .selectOption(gamepad.device_key);
+  await button("Test gamepad").click();
+  await button("Binding list").click();
   await page.getByLabel("Find a binding").fill("default/ui_up");
   await page.locator(".action-name").first().click();
   await page.getByRole("button", { name: /Restore game default/ }).click();
@@ -165,9 +183,20 @@ export async function checkRigWorkspace(page, client, owner) {
     ["dpad_up", "thumbr_up"],
   );
   await button("All bindings").click();
+  const scope = page.getByRole("group", { name: "Filter by device" });
+  await scope
+    .getByRole("button", { name: "Test keyboard", exact: true })
+    .click();
+  await page.getByLabel("Find a binding").fill("test_boost");
+  assert.equal(await page.locator(".action-row").count(), 0);
+  await scope
+    .getByRole("button", { name: "Test throttle (JS7)", exact: true })
+    .click();
+  assert.ok((await page.locator(".action-row").count()) > 0);
   await page.getByLabel("Find a binding").fill("v_afterburner");
   await button("B32 · Test throttle (JS7)").click();
   await page.getByRole("region", { name: "Edit Boost" }).waitFor();
+  await page.getByLabel("Mapping tools").click();
   await button("Import mapping").click();
   const imported = {
     ...stick.mapping,
@@ -222,6 +251,7 @@ export async function checkRigWorkspace(page, client, owner) {
     (await read(stick)).bindings.find((b) => b.action === "incoming").input,
     "button7",
   );
+  await page.getByLabel("Mapping tools").click();
   await page.getByRole("button", { name: "Save a library copy" }).click();
   await page.getByText("Saved to your library.").waitFor();
   await button("My library").click();
