@@ -20,6 +20,13 @@ import {
 import { parseTemplates, templateForFile } from "../lib/templates";
 import "./library.css";
 
+const formatNames: Record<Item["kind"], string> = {
+  mapping: "Windows device mapping",
+  controller: "Web editor controller package",
+  template: "Device template · Windows and web",
+  "browser-profile": "Web editor profile",
+  "browser-settings": "Browser device assignments",
+};
 type Tab = "library" | "computers" | "community";
 function Library() {
   const [session, setSession] = useState<Session | null>(null),
@@ -289,7 +296,7 @@ function Library() {
                         select(next);
                       }}
                     />
-                    {c.name} <small>{c.kind}</small>
+                    {c.name} <small>{formatNames[c.kind]}</small>
                   </label>
                 ))}
                 <div className="controls">
@@ -329,7 +336,10 @@ function Library() {
                     <span>
                       <strong>{r.name}</strong>
                       <small>
-                        {r.kind} · {new Date(r.created_at).toLocaleDateString()}
+                        {community && r.kind === "browser-profile"
+                          ? "Star Citizen layout · web editor and game"
+                          : formatNames[r.kind]}{" "}
+                        · {new Date(r.created_at).toLocaleDateString()}
                       </small>
                     </span>
                     <div className="controls">
