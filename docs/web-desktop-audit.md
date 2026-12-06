@@ -1,0 +1,14 @@
+# What the browser editor adds
+
+Compared the published web editor with SC Mapper for Windows 0.39.9 on December 6, 2026. This is a workflow comparison of the user-facing controls.
+
+| Workflow | Browser editor | Windows app |
+| --- | --- | --- |
+| Work on layout files away from the rig | Open an exported layout or `actionmaps.xml` without installing anything. Create, duplicate, name, and switch between complete profiles saved in the browser. | Reads the configured Star Citizen profile and keeps mappings and curves with each device. [Browser profile controls](../src/components/ProfilePanel.tsx) · [Windows device profiles](https://github.com/hamlet2k/sc-tauri/blob/de6d48ac2fd5e9f0bc7730b56ecd28ce4a8346d1/src/deviceProfiles.ts) |
+| Combine a friend's setup with your own | A controller package can include custom template photos, bindings, and tuning. Preview the import and choose Merge or Replace. | Save/load shares the device’s bindings and curves. Loading replaces them after confirmation. A custom template travels separately. The two controller-package formats differ. [Browser share and import](../src/components/ShareDialogs.tsx) · [Windows mapping format](https://github.com/hamlet2k/sc-tauri/blob/de6d48ac2fd5e9f0bc7730b56ecd28ce4a8346d1/src/export/mappingFile.ts) |
+| Undo binding edits | Step back through edits with Ctrl+Z, or revert a profile to its imported state. | Offers per-binding discrepancy resolution and restore controls. I found no general binding-edit undo history in the released UI. [Browser edit history](../src/App.tsx) · [Windows binding controls](https://github.com/hamlet2k/sc-tauri/blob/de6d48ac2fd5e9f0bc7730b56ecd28ce4a8346d1/src/views/DeviceMapView.ts) |
+| Export a full bindings XML | Preview, copy, or download either an importable game layout or a replacement `actionmaps.xml`. | The normal export writes a layout into the game's mappings folder and tracks whether the game loaded it. [Browser export choices](../src/components/ExportDialog.tsx) · [Windows layout writer](https://github.com/hamlet2k/sc-tauri/blob/de6d48ac2fd5e9f0bc7730b56ecd28ce4a8346d1/src-tauri/src/layout.rs) |
+
+Smaller browser conveniences include a multi-controller input tester, copying bindings between joystick slots, and **Submit to feed**, which prepares a GitHub issue for a custom template. Windows already displays live inputs and supports template import and export. [Input tester and slot tools](../src/components/ControllersPanel.tsx) · [Template submission](../src/lib/submitTemplate.ts)
+
+Both apps support visual binding maps, custom photo templates, conflict checks, axis curves and printable sheets. The strongest reason to use Windows on the gaming PC is its direct connection to the installed game. The strongest reasons to open the web editor are to work with an exported file on another computer or merge someone else’s controller setup.
