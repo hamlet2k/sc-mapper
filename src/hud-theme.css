@@ -1,0 +1,14 @@
+@theme {
+  --font-display: 'Rajdhani', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --color-void: #04070c;
+  --color-panel: #08111d;
+  --color-panel2: #0c1828;
+  --color-edge: #17324b;
+  --color-edge2: #23506f;
+  --color-hud: #4fd8ff;
+  --color-hud2: #8be9ff;
+  --color-mod: #ffb547;
+  --color-alert: #ff4d6d;
+  --color-ok: #4dffb5;
+}

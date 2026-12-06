@@ -1,5 +1,6 @@
 // Integration test against an explicitly supplied SC Mapper backend and isolated browser contexts.
 // Sets up two disposable accounts and removes their data in finally. No player records are edited.
+import { checkRigWorkspace } from "./rig-workspace-checks.mjs";
 import assert from "node:assert/strict";
 import { randomUUID, randomBytes } from "node:crypto";
 import { chromium } from "playwright";
@@ -268,7 +269,7 @@ try {
     .getByLabel("Device", { exact: true })
     .selectOption(original.device_key);
   await page
-    .getByRole("heading", { name: original.mapping.device.name, exact: true })
+    .getByRole("heading", { name: original.mapping.device.name, exact: false })
     .waitFor();
   const second = await sessionA
     .from("mapper_rigs")
@@ -291,16 +292,13 @@ try {
     .select("revision");
   assert.ifError(targets.error);
   assert.equal(targets.data.length, 0);
-  const first = page.getByRole("textbox", { name: /^Input for / }).first();
-  if (await first.count()) {
-    await first.fill("button59");
-  } else {
-    await page
-      .getByLabel("Action", { exact: true })
-      .fill("spaceship_movement/v_afterburner");
-    await page.getByLabel("Input", { exact: true }).fill("button59");
-    await page.getByRole("button", { name: "Add binding" }).click();
-  }
+  await page.getByRole("button", { name: /Add a new binding/ }).click();
+  await page
+    .getByLabel("Find a binding")
+    .fill("spaceship_movement/v_afterburner");
+  await page.locator(".action-name").first().click();
+  await page.getByLabel("Input", { exact: true }).fill("button59");
+  await page.getByRole("button", { name: "Add binding", exact: true }).click();
   await desktopCtx.setOffline(true);
   await page.getByRole("button", { name: "Queue for this computer" }).click();
   await page.getByText("Pending sync with this computer.").waitFor();
@@ -376,9 +374,10 @@ try {
     .getByLabel("Computer", { exact: true })
     .selectOption(second.data.id);
   await page
-    .getByRole("heading", { name: original.mapping.device.name, exact: true })
+    .getByRole("heading", { name: original.mapping.device.name, exact: false })
     .waitFor();
   check("a second computer with the same device has independent bindings");
+  await checkRigWorkspace(page, sessionA, actor.id);
   assert.deepEqual(errors, []);
   check("no unhandled browser errors");
 } finally {

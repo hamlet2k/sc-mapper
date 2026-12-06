@@ -1,31 +1,34 @@
 import { useEffect, useState } from "react";
 import { cloud } from "./client";
-import {
-  checkedMapping,
-  type Rig,
-  type CloudDevice,
-  type Binding,
-  type Mapping,
-} from "./mapping";
-import { saveItem } from "./library";
-import defaults from "../data/defaults.json";
+import { checkedMapping, type CloudDevice, type Rig } from "./mapping";
+import { DeviceEditor } from "./DeviceEditor";
+import { BindingBrowser } from "./BindingBrowser";
+import { deviceLabel, catalogVersion } from "./deviceWorkspace";
 
-const actions = defaults.maps.flatMap((m) =>
-  m.actions.map((a) => ({
-    map: m.name,
-    action: a.name,
-    label: a.label || a.name,
-  })),
-);
-type DeviceSummary = { device_key: string; name: string; slot: string };
-export function Rigs({ owner }: { owner: string }) {
+export function Rigs({
+  owner,
+  dirty,
+  setDirty,
+}: {
+  owner: string;
+  dirty: boolean;
+  setDirty: (v: boolean) => void;
+}) {
   const [rigs, setRigs] = useState<Rig[]>([]),
-    [id, setId] = useState(""),
-    [devices, setDevices] = useState<DeviceSummary[]>([]);
-  const [d, setDevice] = useState<CloudDevice | null>(null);
-  const [key, setKey] = useState(""),
-    [epoch, refresh] = useState(0),
-    [error, setError] = useState("");
+    [id, setId] = useState("");
+  const [devices, setDevices] = useState<CloudDevice[]>([]),
+    [key, setKey] = useState("");
+  const [all, setAll] = useState(false),
+    [initialAction, setInitialAction] = useState("");
+  const [epoch, refresh] = useState(0),
+    [error, setError] = useState(""),
+    [loading, setLoading] = useState(false);
+  const d = devices.find(
+    (device) => device.rig_id === id && device.device_key === key,
+  );
+  function mayLeave() {
+    return !dirty || confirm("Discard the unqueued edits on this device?");
+  }
   useEffect(() => {
     let live = true;
     void cloud
@@ -50,54 +53,59 @@ export function Rigs({ owner }: { owner: string }) {
   useEffect(() => {
     let live = true;
     setDevices([]);
-    if (id)
-      void cloud
-        .from("mapper_devices")
-        .select(
-          "device_key,name:mapping->device->>name,slot:mapping->device->>jsSlot",
-        )
-        .eq("rig_id", id)
-        .eq("owner_id", owner)
-        .then((r) => {
-          if (!live) return;
-          if (r.error) {
-            setError(r.error.message);
-            return;
+    setError("");
+    setLoading(!!id);
+    async function read() {
+      const list: CloudDevice[] = [];
+      let invalid = 0;
+      for (let offset = 0; live; offset += 25) {
+        const r = await cloud
+          .from("mapper_devices")
+          .select(
+            "rig_id, device_key, revision, mapping, content_hash, pending, base_hash",
+          )
+          .eq("owner_id", owner)
+          .eq("rig_id", id)
+          .order("device_key")
+          .range(offset, offset + 24);
+        if (!live) return;
+        if (r.error) {
+          setError(r.error.message);
+          setLoading(false);
+          return;
+        }
+        for (const row of r.data as CloudDevice[]) {
+          try {
+            checkedMapping(row.mapping);
+            if (row.pending) checkedMapping(row.pending);
+            list.push(row);
+          } catch {
+            invalid++;
           }
-          const list = (r.data as DeviceSummary[]).sort(
-            (a, b) => Number(a.slot) - Number(b.slot),
+        }
+        if (r.data.length < 25) break;
+      }
+      if (live) {
+        if (invalid)
+          setError(
+            invalid +
+              " device snapshots could not be read. Refresh after syncing Windows.",
           );
-          setDevices(list);
-          setKey((p) =>
-            list.some((x) => x.device_key === p)
-              ? p
-              : list[0]?.device_key || "",
-          );
-        });
+        list.sort((a, b) => a.mapping.device.jsSlot - b.mapping.device.jsSlot);
+        setDevices(list);
+        setKey((old) =>
+          list.some((x) => x.device_key === old)
+            ? old
+            : list[0]?.device_key || "",
+        );
+        setLoading(false);
+      }
+    }
+    if (id) void read();
     return () => {
       live = false;
     };
   }, [id, owner, epoch]);
-  useEffect(() => {
-    let active = true;
-    setDevice(null);
-    if (id && key)
-      void cloud
-        .from("mapper_devices")
-        .select("*")
-        .eq("owner_id", owner)
-        .eq("rig_id", id)
-        .eq("device_key", key)
-        .maybeSingle()
-        .then((r) => {
-          if (!active) return;
-          if (r.error) setError(r.error.message);
-          else setDevice(r.data as CloudDevice | null);
-        });
-    return () => {
-      active = false;
-    };
-  }, [owner, id, key, epoch]);
   const rig = rigs.find((r) => r.id === id);
   return (
     <>
@@ -114,7 +122,13 @@ export function Rigs({ owner }: { owner: string }) {
             <select
               aria-label="Computer"
               value={id}
-              onChange={(e) => setId(e.target.value)}
+              onChange={(e) => {
+                if (mayLeave()) {
+                  setId(e.target.value);
+                  setKey("");
+                  setInitialAction("");
+                }
+              }}
             >
               {rigs.map((r) => (
                 <option value={r.id} key={r.id}>
@@ -128,213 +142,80 @@ export function Rigs({ owner }: { owner: string }) {
             <select
               aria-label="Device"
               value={key}
-              onChange={(e) => setKey(e.target.value)}
+              onChange={(e) => {
+                if (mayLeave()) {
+                  setKey(e.target.value);
+                  setAll(false);
+                  setInitialAction("");
+                }
+              }}
             >
               {devices.map((x) => (
                 <option key={x.device_key} value={x.device_key}>
-                  {x.name}
-                  {Number(x.slot) > 0 && Number(x.slot) < 1000
-                    ? " (JS" + x.slot + ")"
-                    : ""}
+                  {deviceLabel(x.mapping)}
                 </option>
               ))}
             </select>
           </label>
-          <button onClick={() => refresh((n) => n + 1)}>Refresh</button>
+          <button
+            onClick={() => {
+              if (mayLeave()) refresh((n) => n + 1);
+            }}
+          >
+            Refresh
+          </button>
+          {!!devices.length && (
+            <button
+              aria-pressed={all}
+              onClick={() => {
+                if (mayLeave()) setAll(!all);
+              }}
+            >
+              All bindings
+            </button>
+          )}
         </div>
       )}
-      {rig && <p>Last check-in {new Date(rig.last_seen).toLocaleString()}</p>}
-      {d && d.rig_id === id && d.device_key === key && (
-        <DeviceEditor
-          key={id + key + ":" + d.revision}
-          device={d}
-          owner={owner}
-          refresh={() => refresh((n) => n + 1)}
-        />
+      {rig && (
+        <p>
+          Last check-in {new Date(rig.last_seen).toLocaleString()} · Game
+          catalog {catalogVersion}
+        </p>
       )}
-    </>
-  );
-}
-function DeviceEditor({
-  device: d,
-  owner,
-  refresh,
-}: {
-  device: CloudDevice;
-  owner: string;
-  refresh: () => void;
-}) {
-  const [draft, set] = useState<Mapping>(() =>
-    structuredClone(d.pending || d.mapping),
-  );
-  const [action, setAction] = useState(""),
-    [input, setInput] = useState(""),
-    [search, setSearch] = useState(""),
-    [status, setStatus] = useState(""),
-    [busy, setBusy] = useState(false);
-  const conflict = !!d.pending && d.base_hash !== d.content_hash;
-  async function submit(pending: Mapping | null) {
-    setBusy(true);
-    try {
-      if (pending) checkedMapping(pending);
-      const { data, error } = await cloud
-        .from("mapper_devices")
-        .update({ pending, base_hash: pending ? d.content_hash : null })
-        .eq("rig_id", d.rig_id)
-        .eq("device_key", d.device_key)
-        .eq("revision", d.revision)
-        .select("revision");
-      if (error) throw error;
-      if (!data.length)
-        throw new Error(
-          "The desktop profile changed. Refresh and review the latest bindings.",
-        );
-      refresh();
-    } catch (e) {
-      setStatus(
-        e instanceof Error ? e.message : String((e as Error).message || e),
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-  const filtered = draft.bindings
-    .map((b, i) => ({ b, i }))
-    .filter(({ b }) =>
-      (b.actionmap + " " + b.action + " " + b.input)
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-    );
-  const bind = (list: Binding[]) => set({ ...draft, bindings: list });
-  return (
-    <section>
-      <h2>{draft.device.name}</h2>
-      <p>
-        {conflict
-          ? "Conflict: the desktop also changed this mapping. Review both versions before replacing the desktop copy."
-          : d.pending
-            ? "Pending sync with this computer."
-            : "Last reported by the desktop."}
-      </p>
-      {conflict && (
-        <details>
-          <summary>Current desktop bindings</summary>
-          <ul>
-            {d.mapping.bindings.map((b, i) => (
-              <li key={i}>
-                {b.actionmap} / {b.action} · {b.input.trim() || "Unbound"}
-              </li>
-            ))}
-          </ul>
-        </details>
+      {loading && <p role="status">Loading devices…</p>}
+      {rig && !loading && !error && !devices.length && (
+        <p>This computer has not reported any devices yet.</p>
       )}
-      <label>
-        Find a binding
-        <input value={search} onChange={(e) => setSearch(e.target.value)} />
-      </label>
-      <div className="bindings">
-        {filtered.map(({ b, i }) => (
-          <label key={i}>
-            <span>
-              {b.action}
-              <small>{b.actionmap}</small>
-            </span>
-            <input
-              aria-label={"Input for " + b.action}
-              value={b.input.trim()}
-              placeholder="Unbound"
-              onChange={(e) =>
-                bind(
-                  draft.bindings.map((old, j) =>
-                    i === j
-                      ? { ...old, input: e.target.value.trim() || " " }
-                      : old,
-                  ),
-                )
-              }
-            />
-          </label>
-        ))}
-      </div>
-      <form
-        className="controls"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const a = actions.find((v) => v.map + "/" + v.action === action);
-          if (!a) return;
-          bind([
-            ...draft.bindings,
-            {
-              actionmap: a.map,
-              action: a.action,
-              input: input.trim(),
-              activation_mode: null,
-              multi_tap: null,
-            },
-          ]);
-          setAction("");
-          setInput("");
-        }}
-      >
-        <label>
-          Action
-          <input
-            list="game-actions"
-            required
-            value={action}
-            onChange={(e) => setAction(e.target.value)}
-          />
-          <datalist id="game-actions">
-            {actions.map((a) => (
-              <option
-                key={a.map + "/" + a.action}
-                value={a.map + "/" + a.action}
-              >
-                {a.label}
-              </option>
-            ))}
-          </datalist>
-        </label>
-        <label>
-          Input
-          <input
-            placeholder="button32"
-            required
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-          />
-        </label>
-        <button>Add binding</button>
-      </form>
-      <div className="controls">
-        <button disabled={busy} onClick={() => void submit(draft)}>
-          {conflict ? "Queue reviewed mapping" : "Queue for this computer"}
-        </button>
-        {d.pending && (
-          <button disabled={busy} onClick={() => void submit(null)}>
-            Discard queued edit
-          </button>
-        )}
-        <button
-          disabled={busy}
-          onClick={async () => {
-            try {
-              checkedMapping(draft);
-              await saveItem(owner, {
-                name: draft.device.name,
-                kind: "mapping",
-                value: draft,
-              });
-              setStatus("Saved to your library.");
-            } catch (e) {
-              setStatus((e as Error).message);
+      {all && devices.some((v) => v.pending) && (
+        <p>
+          The list includes queued web edits. Open a device to compare it with
+          Windows.
+        </p>
+      )}
+      {all ? (
+        <BindingBrowser
+          devices={devices.map((v) => v.pending ?? v.mapping)}
+          onChoose={(m, action) => {
+            const match = devices.find((v) => (v.pending ?? v.mapping) === m);
+            if (match) {
+              setInitialAction(action);
+              setKey(match.device_key);
+              setAll(false);
             }
           }}
-        >
-          Save a library copy
-        </button>
-      </div>
-      <p role="status">{status}</p>
-    </section>
+        />
+      ) : (
+        d && (
+          <DeviceEditor
+            key={JSON.stringify([id, key, d.revision])}
+            device={d}
+            owner={owner}
+            dirty={setDirty}
+            initialAction={initialAction}
+            refresh={() => refresh((n) => n + 1)}
+          />
+        )
+      )}
+    </>
   );
 }

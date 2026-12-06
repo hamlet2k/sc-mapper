@@ -1,0 +1,231 @@
+.workspace-fields {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.device-workspace h2 {
+  margin-bottom: 0.25rem;
+}
+.device-workspace {
+  min-width: 0;
+}
+.section-tabs {
+  margin: 1.1rem 0;
+  padding: 0.55rem 0;
+  border-block: 1px solid #34434f;
+}
+#library button[aria-pressed="true"],
+#library button.primary {
+  background: #133b4a;
+  border-color: #4299b5;
+  color: #a9edff;
+}
+#library button.primary:not(:disabled) {
+  background: #77dbf7;
+  color: #10232d;
+  font-weight: 650;
+}
+.group-heading {
+  width: 100%;
+  text-align: left;
+  color: #8ccede;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  letter-spacing: 0.075em;
+  font-weight: 700;
+  margin-top: 0.5rem;
+}
+.group-heading span {
+  float: right;
+}
+.action-groups {
+  max-height: 55vh;
+  min-height: 5rem;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid #31414a;
+}
+.action-row small,
+.action-panel > small {
+  font:
+    0.75rem/1.45 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.action-name {
+  border: 0;
+  padding: 0.15rem 0;
+  background: none;
+  color: #f5f9fa;
+  font-size: 0.95rem;
+  font-weight: 650;
+  text-align: left;
+}
+.input-marks,
+.key-board > div {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.input-marks button,
+.modes button,
+.modes select {
+  font-size: 0.78rem;
+  padding: 0.28rem 0.55rem;
+}
+.status-chip {
+  margin-left: 0.5rem;
+  font-size: 0.68rem;
+  color: #ffe39c;
+  border: 1px solid #887544;
+  border-radius: 0.75rem;
+  padding: 0.1rem 0.4rem;
+}
+.action-panel {
+  background: #19232b;
+  border: 1px solid #3c505e;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+.action-panel h3 {
+  margin: 0.2rem 0;
+  font-size: 1.05rem;
+}
+.panel-close {
+  float: right;
+}
+.eyebrow {
+  color: #8cd3e3;
+  text-transform: uppercase;
+}
+.editable-input {
+  border-bottom: 1px solid #32434e;
+  padding: 0.75rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.key-board,
+.diagram-scroll {
+  overflow: auto;
+  padding: 0.6rem 0;
+}
+.key-board > div {
+  flex-wrap: nowrap;
+  min-width: max-content;
+  margin-bottom: 0.25rem;
+}
+.key-board button {
+  min-width: 2.4rem;
+  padding: 0.4rem;
+  font-size: 0.85rem;
+}
+.key-board button.assigned-key {
+  border-color: #548696;
+}
+.diagram-scroll {
+  min-height: 5rem;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.print-bindings {
+  display: none;
+}
+.changes {
+  margin: 0.65rem 0;
+  color: #b3dce5;
+}
+.diff-row {
+  margin: 0.5rem 0;
+  padding: 0.65rem;
+  background: #1b2932;
+  display: grid;
+  gap: 0.25rem;
+}
+.diff-row button {
+  justify-self: start;
+}
+.diff-row code {
+  overflow-wrap: anywhere;
+}
+.studio-notice {
+  position: fixed;
+  z-index: 100;
+  bottom: 0.75rem;
+  left: 1rem;
+  padding: 0.75rem;
+  background: #132c36;
+}
+@media (max-width: 600px) {
+  .action-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .action-groups {
+    max-height: 64vh;
+  }
+}
+@media print {
+  body:has(.print-bindings) {
+    background: white;
+    color: black;
+  }
+  #library:has(.print-bindings) header,
+  #library:has(.print-bindings) main > :not(.device-workspace),
+  .device-workspace > :not(.print-bindings) {
+    display: none;
+  }
+  #library:has(.print-bindings) main {
+    padding: 0;
+    margin: 0;
+    max-width: none;
+  }
+  .print-bindings {
+    display: block;
+  }
+  .print-bindings table {
+    width: 100%;
+    font-size: 10pt;
+    border-collapse: collapse;
+  }
+  .print-bindings td,
+  .print-bindings th {
+    text-align: left;
+    border-bottom: 1px solid #aaa;
+    padding: 0.22rem;
+  }
+  .print-bindings tr {
+    break-inside: avoid;
+  }
+}
+
+.library-feedback {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+}
+.library-feedback button {
+  background: #1a2e3b;
+}
+@media print {
+  .library-feedback {
+    display: none;
+  }
+}
