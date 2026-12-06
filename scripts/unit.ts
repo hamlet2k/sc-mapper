@@ -4346,6 +4346,7 @@ console.log('\ntemplate feed');
   t('vercel.json: CORS (*) and Cache-Control on /templates/* and /device-photos/*; SPA fallback only for /app', () => {
     const v = JSON.parse(readFileSync('vercel.json', 'utf8'));
     assert.deepEqual(v.rewrites, [
+      { source: '/library', destination: '/library/index.html' },
       { source: '/app', destination: '/index.html' },
       { source: '/app/:path*', destination: '/index.html' },
     ], 'only /app is rewritten to the SPA; /templates and /device-photos stay static');
