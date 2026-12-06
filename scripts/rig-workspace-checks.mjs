@@ -211,6 +211,13 @@ export async function checkRigWorkspace(page, client, owner) {
   await page.getByRole("button", { name: /^Merge ·/ }).click();
   await button("Undo").click();
   await button("Redo").click();
+  assert.equal(
+    await page
+      .getByText("Pending sync with this computer.", { exact: true })
+      .count(),
+    0,
+    "New draft is distinct from the previous queued version",
+  );
   await button("Queue reviewed mapping")
     .or(button("Queue for this computer"))
     .click();

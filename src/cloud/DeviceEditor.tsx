@@ -351,13 +351,19 @@ export function DeviceEditor({
           <span role="status">
             {conflict
               ? "Conflict: Windows changed after this edit was queued."
-              : d?.pending
-                ? "Pending sync with this computer."
-                : d
-                  ? "Last reported by the desktop."
-                  : "Private library copy."}
+              : busy
+                ? "Saving…"
+                : modified
+                  ? d
+                    ? "Unqueued edits."
+                    : "Unsaved edits."
+                  : d?.pending
+                    ? "Pending sync with this computer."
+                    : d
+                      ? "Last reported by the desktop."
+                      : "Private library copy."}
           </span>
-          {modified && <span>Unqueued edits.</span>}
+          {modified && conflict && <span>Unqueued edits.</span>}
           {d?.pending && (
             <button
               onClick={() => {
