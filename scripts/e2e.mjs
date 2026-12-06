@@ -3925,7 +3925,7 @@ console.log('\nphoto-template editor zoom and layout before and after Save');
     };
     for (const fixtureName of ['vmax-panel', 'vkb-gunfighter-mcg-pro']) {
       await lp.setViewportSize({ width: 1920, height: 1080 });
-      const fixturePath = new URL(`./fixtures/${fixtureName}.sc-template.json`, import.meta.url).pathname;
+      const fixturePath = fileURLToPath(new URL(`./fixtures/${fixtureName}.sc-template.json`, import.meta.url));
       const fixture = JSON.parse(readFileSync(fixturePath, 'utf8')).templates[0];
       await lp.getByTestId('template-import-file').setInputFiles(fixturePath);
       await (await templateOption(lp.getByTestId('template-select'), fixture.id)).waitFor({ state: 'attached' });
