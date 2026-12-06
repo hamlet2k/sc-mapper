@@ -49,6 +49,34 @@ try {
     return { id: r.data.user.id, email };
   }
   actor = await user(sessionA);
+  if (process.env.SC_TEST_NATIVE_CDP) {
+    const native = await chromium.connectOverCDP(
+      process.env.SC_TEST_NATIVE_CDP,
+    );
+    const window = native
+      .contexts()[0]
+      .pages()
+      .find((p) => p.url().startsWith("http://tauri.localhost/"));
+    assert.ok(window, "Expected a separate SC Mapper test window");
+    await window.locator("[data-tab=settings]").click();
+    const account = window
+      .locator("section")
+      .filter({ has: window.getByText("Profile library", { exact: true }) })
+      .last();
+    await account.getByLabel("Email", { exact: true }).fill(actor.email);
+    await account.getByLabel("Password", { exact: true }).fill(password);
+    await account.getByRole("button", { name: "Sign in", exact: true }).click();
+    await account.getByLabel("Computer name").waitFor();
+    assert.ok(await window.evaluate(() => !!crypto.subtle));
+    await account.getByRole("button", { name: "Sign out" }).click();
+    await account
+      .getByRole("button", { name: "Sign in", exact: true })
+      .waitFor();
+    await native.close();
+    check(
+      "packaged Windows application signed in and out using its own WebView",
+    );
+  }
   await user(sessionB);
   const ctx = await browser.newContext({ acceptDownloads: true }),
     page = await ctx.newPage(),
@@ -152,6 +180,17 @@ try {
     .eq("owner_id", actor.id);
   assert.ifError(pubs.error);
   assert.equal(pubs.data.length, 1);
+  const publicPage = await browser.newPage();
+  const shared = new URL(web);
+  shared.searchParams.set("share", pubs.data[0].id);
+  await publicPage.goto(shared.href);
+  await publicPage
+    .getByRole("heading", { name: "Community profiles" })
+    .waitFor();
+  const preview = publicPage.getByRole("img", { name: "Fixture left" });
+  await preview.waitFor();
+  await preview.evaluate((img) => img.decode());
+  await publicPage.close();
   assert.ifError(
     (await anon.storage.from("sc-mapper-art").download(file)).error,
   );
@@ -192,6 +231,20 @@ try {
   await page
     .getByRole("heading", { name: original.mapping.device.name, exact: true })
     .waitFor();
+  const second = await sessionA
+    .from("mapper_rigs")
+    .insert({ name: "Other flight computer", owner_id: actor.id })
+    .select("id")
+    .single();
+  assert.ifError(second.error);
+  const secondDevice = await sessionA.from("mapper_devices").insert({
+    rig_id: second.data.id,
+    owner_id: actor.id,
+    device_key: original.device_key,
+    content_hash: original.content_hash,
+    mapping: original.mapping,
+  });
+  assert.ifError(secondDevice.error);
   const targets = await sessionB
     .from("mapper_devices")
     .update({ pending: original.mapping, base_hash: original.content_hash })
@@ -215,6 +268,7 @@ try {
   const pending = await sessionA
     .from("mapper_devices")
     .select("*")
+    .eq("rig_id", original.rig_id)
     .eq("device_key", original.device_key)
     .single();
   assert.ifError(pending.error);
@@ -233,6 +287,7 @@ try {
     const result = await sessionA
       .from("mapper_devices")
       .select("*")
+      .eq("rig_id", original.rig_id)
       .eq("device_key", original.device_key)
       .single();
     assert.ifError(result.error);
@@ -267,6 +322,24 @@ try {
   check(
     "Windows sign-in, rig registration, offline queue, targeted local application, and acknowledgement",
   );
+  const other = await sessionA
+    .from("mapper_devices")
+    .select("mapping,pending,revision")
+    .eq("rig_id", second.data.id)
+    .eq("device_key", original.device_key)
+    .single();
+  assert.ifError(other.error);
+  assert.deepEqual(other.data.mapping, original.mapping);
+  assert.equal(other.data.pending, null);
+  assert.equal(other.data.revision, 1);
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await page
+    .getByLabel("Computer", { exact: true })
+    .selectOption(second.data.id);
+  await page
+    .getByRole("heading", { name: original.mapping.device.name, exact: true })
+    .waitFor();
+  check("a second computer with the same device has independent bindings");
   assert.deepEqual(errors, []);
   check("no unhandled browser errors");
 } finally {

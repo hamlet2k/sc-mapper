@@ -184,3 +184,10 @@ a {
     width: 100%;
   }
 }
+
+.template-preview {
+  display: block;
+  max-height: 10rem;
+  max-width: 100%;
+  object-fit: contain;
+}

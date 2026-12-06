@@ -1,6 +1,29 @@
 import { useEffect, useState } from "react";
-import { getDocument, type Item } from "./library";
+import { BUILTIN_PHOTO_RE } from "../lib/templates";
+import { portable, getDocument, type Item } from "./library";
 
+function TemplatePhoto({ value, label }: { value: unknown; label: string }) {
+  const [image, setImage] = useState("");
+  useEffect(() => {
+    let active = true;
+    setImage("");
+    if (typeof value === "string") {
+      if (BUILTIN_PHOTO_RE.test(value)) setImage(value);
+      else if (/^sc-mapper-art:[a-f0-9-]{36}\/[a-f0-9]{64}\.webp$/.test(value))
+        void portable({ image: value })
+          .then((doc) => {
+            if (active) setImage((doc as { image: string }).image);
+          })
+          .catch(() => {});
+    }
+    return () => {
+      active = false;
+    };
+  }, [value]);
+  return image ? (
+    <img className="template-preview" src={image} alt={label} loading="lazy" />
+  ) : null;
+}
 export function ItemDetails({
   item,
   published,
@@ -27,10 +50,13 @@ export function ItemDetails({
   }, [item.id, published]);
   if (error) return <p role="alert">{error}</p>;
   if (!document) return <p role="status">Loading details…</p>;
-  const bindings = Array.isArray(document.bindings) ? document.bindings : [];
-  const views = Array.isArray(document.views) ? document.views : [];
-  const points = (view: Record<string, unknown>) =>
-    Array.isArray(view.callouts) ? view.callouts : [];
+  const objects = (v: unknown): Record<string, unknown>[] =>
+    Array.isArray(v)
+      ? v.filter((x) => x && typeof x === "object" && !Array.isArray(x))
+      : [];
+  const bindings = objects(document.bindings);
+  const views = objects(document.views);
+  const callouts = objects(document.callouts);
   return (
     <div className="item-detail">
       {item.kind === "template" ? (
@@ -40,7 +66,17 @@ export function ItemDetails({
             {(views.length ? views : [document]).map((v, i) => (
               <li key={i}>
                 {String(v.name || v.label || document.name || "Device")} ·{" "}
-                {points(v).length} callouts
+                {
+                  (views.length
+                    ? callouts.filter((c) => (c.view || views[0]?.id) === v.id)
+                    : callouts
+                  ).length
+                }{" "}
+                callouts
+                <TemplatePhoto
+                  value={v.image}
+                  label={String(v.name || v.label || document.name || "Device")}
+                />
               </li>
             ))}
           </ul>

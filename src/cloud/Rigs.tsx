@@ -17,10 +17,12 @@ const actions = defaults.maps.flatMap((m) =>
     label: a.label || a.name,
   })),
 );
+type DeviceSummary = { device_key: string; name: string; slot: string };
 export function Rigs({ owner }: { owner: string }) {
   const [rigs, setRigs] = useState<Rig[]>([]),
     [id, setId] = useState(""),
-    [devices, setDevices] = useState<CloudDevice[]>([]);
+    [devices, setDevices] = useState<DeviceSummary[]>([]);
+  const [d, setDevice] = useState<CloudDevice | null>(null);
   const [key, setKey] = useState(""),
     [epoch, refresh] = useState(0),
     [error, setError] = useState("");
@@ -51,7 +53,9 @@ export function Rigs({ owner }: { owner: string }) {
     if (id)
       void cloud
         .from("mapper_devices")
-        .select("*")
+        .select(
+          "device_key,name:mapping->device->>name,slot:mapping->device->>jsSlot",
+        )
         .eq("rig_id", id)
         .eq("owner_id", owner)
         .then((r) => {
@@ -60,8 +64,8 @@ export function Rigs({ owner }: { owner: string }) {
             setError(r.error.message);
             return;
           }
-          const list = (r.data as CloudDevice[]).sort(
-            (a, b) => a.mapping.device.jsSlot - b.mapping.device.jsSlot,
+          const list = (r.data as DeviceSummary[]).sort(
+            (a, b) => Number(a.slot) - Number(b.slot),
           );
           setDevices(list);
           setKey((p) =>
@@ -74,8 +78,27 @@ export function Rigs({ owner }: { owner: string }) {
       live = false;
     };
   }, [id, owner, epoch]);
-  const rig = rigs.find((r) => r.id === id),
-    d = devices.find((x) => x.device_key === key);
+  useEffect(() => {
+    let active = true;
+    setDevice(null);
+    if (id && key)
+      void cloud
+        .from("mapper_devices")
+        .select("*")
+        .eq("owner_id", owner)
+        .eq("rig_id", id)
+        .eq("device_key", key)
+        .maybeSingle()
+        .then((r) => {
+          if (!active) return;
+          if (r.error) setError(r.error.message);
+          else setDevice(r.data as CloudDevice | null);
+        });
+    return () => {
+      active = false;
+    };
+  }, [owner, id, key, epoch]);
+  const rig = rigs.find((r) => r.id === id);
   return (
     <>
       <h1>My computers</h1>
@@ -88,7 +111,11 @@ export function Rigs({ owner }: { owner: string }) {
         <div className="controls">
           <label>
             Computer
-            <select value={id} onChange={(e) => setId(e.target.value)}>
+            <select
+              aria-label="Computer"
+              value={id}
+              onChange={(e) => setId(e.target.value)}
+            >
               {rigs.map((r) => (
                 <option value={r.id} key={r.id}>
                   {r.name}
@@ -98,10 +125,17 @@ export function Rigs({ owner }: { owner: string }) {
           </label>
           <label>
             Device
-            <select value={key} onChange={(e) => setKey(e.target.value)}>
+            <select
+              aria-label="Device"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+            >
               {devices.map((x) => (
                 <option key={x.device_key} value={x.device_key}>
-                  {x.mapping.device.name}{x.mapping.device.jsSlot>0&&x.mapping.device.jsSlot<1000?' (JS'+x.mapping.device.jsSlot+')':''}
+                  {x.name}
+                  {Number(x.slot) > 0 && Number(x.slot) < 1000
+                    ? " (JS" + x.slot + ")"
+                    : ""}
                 </option>
               ))}
             </select>

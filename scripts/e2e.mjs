@@ -4,14 +4,15 @@
 import { chromium, firefox } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 const requested = new URL(process.argv[2] ?? 'http://localhost:4173/');
 const origin = requested.origin;
 const landingUrl = `${origin}/`;
 // The web tool now lives at /app; the site root is the desktop-app landing page.
 if (requested.pathname === '/' || requested.pathname === '') requested.pathname = '/app';
 const url = requested.href;
-const shots = new URL('../screenshots/', import.meta.url).pathname;
-const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const shots = fileURLToPath(new URL('../screenshots/', import.meta.url));
+const browser = await chromium.launch({ executablePath: process.env.SC_CHROME_PATH || (existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined), args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1680, height: 1000 }, deviceScaleFactor: 1, acceptDownloads: true });
 const page = await ctx.newPage();
 const errors = [];
