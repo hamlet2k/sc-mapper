@@ -95,6 +95,7 @@ export function Landing() {
           <Logo className="h-7 w-7 shrink-0 text-hud drop-shadow-[0_0_8px_rgba(79,216,255,.6)]" />
           <span className="glow-text font-display text-lg font-bold uppercase leading-none tracking-[0.16em] text-hud2 sm:text-xl sm:tracking-[0.25em]">SC Mapper</span>
           <nav className="ml-auto flex items-center gap-2 sm:gap-3" aria-label="Site">
+            <a href="/library/" className="rounded px-2 py-1 text-sm text-slate-300 hover:text-hud2">Profile library</a>
             <a href={KOFI_URL} target="_blank" rel="noopener noreferrer" data-testid="kofi-link" aria-label="Support on Ko-fi (opens in a new tab)"
               className="inline-flex h-8 items-center justify-center gap-1.5 rounded border border-hud/40 bg-hud/5 px-2 text-slate-300 transition hover:border-hud hover:text-hud2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hud sm:px-2.5">
               <Ico name="coffee" className="h-4 w-4" />

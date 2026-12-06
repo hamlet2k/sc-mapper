@@ -56,6 +56,6 @@ export default defineConfig(async () => {
     define: { __BUILD_COMMIT__: JSON.stringify(buildCommit() ?? null), __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version) },
     plugins: [react(), tailwindcss(), templateFeed()],
     // the licences of the npm packages bundled into dist/ (React, onnxruntime-web, …), served as /third-party-licenses.md
-    build: { license: { fileName: 'third-party-licenses.md' } },
+    build: { rolldownOptions: { input: { editor: 'index.html', library: 'library/index.html' } }, license: { fileName: 'third-party-licenses.md' } },
   }
 })

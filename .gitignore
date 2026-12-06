@@ -34,3 +34,6 @@ screenshots/
 package-lock.json
 .tmp/
 src/lib/deviceArt/
+.vercel
+supabase/.temp/
+.env*
