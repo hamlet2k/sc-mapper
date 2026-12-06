@@ -144,7 +144,7 @@ export function Rigs({ owner }: { owner: string }) {
         </div>
       )}
       {rig && <p>Last check-in {new Date(rig.last_seen).toLocaleString()}</p>}
-      {d && (
+      {d && d.rig_id === id && d.device_key === key && (
         <DeviceEditor
           key={id + key + ":" + d.revision}
           device={d}

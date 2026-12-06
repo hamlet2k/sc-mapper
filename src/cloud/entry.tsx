@@ -105,7 +105,34 @@ function Library() {
       setBusy(false);
     }
   }
+  async function documentForEditor(item: Item, publicCopy: boolean) {
+    const doc = await getDocument(item.id, publicCopy);
+    if (publicCopy && item.kind === "browser-profile")
+      return (await import("./communityProfile")).readSharedProfile(
+        doc,
+        item.name,
+      );
+    return (await portable(doc)) as Record<string, unknown>;
+  }
+  async function downloadItem(item: Item) {
+    const doc = await getDocument(item.id, community);
+    if (
+      community &&
+      item.kind === "browser-profile" &&
+      typeof doc.layout === "string"
+    ) {
+      const { exportFileName } = await import("../lib/exporter");
+      return download(
+        exportFileName({ format: "layout", name: item.name }),
+        doc.layout,
+      );
+    }
+    download(fileName(item.name), await portable(doc));
+  }
   function navigate(t: Tab) {
+    if (t !== tab || share) setRows([]);
+    setPublishAsk(null);
+    setCandidates(null);
     setTab(t);
     setDetails(null);
     setShare(null);
@@ -321,25 +348,18 @@ function Library() {
                       )}
                       <button
                         disabled={busy}
-                        onClick={() =>
-                          void run(async () =>
-                            download(
-                              fileName(r.name),
-                              await portable(
-                                await getDocument(r.id, community),
-                              ),
-                            ),
-                          )
-                        }
+                        onClick={() => void run(() => downloadItem(r))}
                       >
                         Download
                       </button>
-                      {!community && r.kind === "browser-profile" && (
+                      {r.kind === "browser-profile" && (
                         <button
                           disabled={busy}
                           onClick={() =>
                             void run(async () => {
-                              await restoreBrowserCopy(await getDocument(r.id));
+                              await restoreBrowserCopy(
+                                await documentForEditor(r, community),
+                              );
                               msg("A new copy is ready in the web editor.");
                             })
                           }
@@ -355,9 +375,7 @@ function Library() {
                               await saveItem(owner, {
                                 kind: r.kind,
                                 name: r.name,
-                                value: (await portable(
-                                  await getDocument(r.id, true),
-                                )) as Record<string, unknown>,
+                                value: await documentForEditor(r, true),
                               });
                               msg("Copied to your library.");
                             })
@@ -367,7 +385,8 @@ function Library() {
                         </button>
                       )}
                       {!community &&
-                        (r.kind === "mapping" ||
+                        (r.kind === "browser-profile" ||
+                          r.kind === "mapping" ||
                           r.kind === "template" ||
                           r.kind === "controller") && (
                           <button
@@ -408,7 +427,9 @@ function Library() {
               <section role="dialog" aria-label="Confirm publication">
                 <h2>Publish {publishAsk.name}?</h2>
                 <p>
-                  Anyone can download this copy, including its template photos.
+                  {publishAsk.kind === "browser-profile"
+                    ? "Anyone can download this layout, including its device names, bindings and tuning."
+                    : "Anyone can download this copy, including its template photos."}
                   Later private changes stay private.
                 </p>
                 <div className="controls">

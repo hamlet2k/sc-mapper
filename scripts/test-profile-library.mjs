@@ -203,6 +203,45 @@ try {
   await page.getByText("Publication removed.").waitFor();
   assert.ok((await anon.storage.from("sc-mapper-art").download(file)).error);
   check("anonymous access follows explicit publication and removal");
+  await page.getByRole("button", { name: "My library", exact: true }).click();
+  const backup = page
+    .getByRole("listitem")
+    .filter({ hasText: "Old flight controls" });
+  await backup.getByRole("button", { name: "Publish…" }).click();
+  await page.getByRole("button", { name: "Publish copy" }).click();
+  await page.getByText("Published to the community.").waitFor();
+  const full = await anon
+    .from("mapper_publications")
+    .select("id,document")
+    .eq("owner_id", actor.id)
+    .single();
+  assert.ifError(full.error);
+  assert.match(full.data.document.layout, /js1_button3/);
+  assert.ok(!JSON.stringify(full.data.document).includes("fixture-profile"));
+  const visitor = await browser.newPage();
+  shared.searchParams.set("share", full.data.id);
+  await visitor.goto(shared.href);
+  await visitor.getByRole("button", { name: "Copy to web editor" }).click();
+  await visitor.getByText("A new copy is ready in the web editor.").waitFor();
+  const copied = await visitor.evaluate(
+    () => JSON.parse(localStorage.getItem("sc-mapper:v1")).profiles[0],
+  );
+  assert.equal(
+    copied.rebinds.spaceship_movement.v_afterburner[0].input,
+    "button3",
+  );
+  await visitor.close();
+  await page.getByRole("button", { name: "Community", exact: true }).click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Old flight controls" })
+    .getByRole("button", { name: "Unpublish" })
+    .click();
+  await page.getByText("Publication removed.").waitFor();
+  check(
+    "a whole browser profile can be shared and opened by a signed-out visitor",
+  );
+
   const dp = await desktopCtx.newPage();
   dp.setDefaultTimeout(15000);
   dp.on("pageerror", (e) => errors.push(e.message));

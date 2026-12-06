@@ -165,18 +165,16 @@ export async function saveItem(owner: string, item: Candidate) {
       );
     return pending.get(s)!;
   });
-  const { error } = await cloud
-    .from("mapper_library")
-    .upsert(
-      {
-        owner_id: owner,
-        source_key: source,
-        kind: item.kind,
-        name: item.name.slice(0, 160),
-        document,
-      },
-      { onConflict: "owner_id,source_key", ignoreDuplicates: true },
-    );
+  const { error } = await cloud.from("mapper_library").upsert(
+    {
+      owner_id: owner,
+      source_key: source,
+      kind: item.kind,
+      name: item.name.slice(0, 160),
+      document,
+    },
+    { onConflict: "owner_id,source_key", ignoreDuplicates: true },
+  );
   if (error) throw error;
   const { data, error: verifyError } = await cloud
     .from("mapper_library")
@@ -213,6 +211,7 @@ export async function portable(doc: Record<string, unknown>) {
 }
 export async function publish(owner: string, item: Item) {
   if (
+    item.kind !== "browser-profile" &&
     item.kind !== "controller" &&
     item.kind !== "mapping" &&
     item.kind !== "template"
@@ -220,6 +219,8 @@ export async function publish(owner: string, item: Item) {
     throw new Error("Only device mappings and templates can be published.");
   const raw = await getDocument(item.id);
   let doc: unknown = raw;
+  if (item.kind === "browser-profile")
+    doc = (await import("./communityProfile")).shareProfile(raw, item.name);
   if (item.kind === "mapping") {
     const m = checkedMapping(raw);
     doc = {
@@ -258,24 +259,26 @@ export async function publish(owner: string, item: Item) {
     }
     return s;
   });
-  const { error } = await cloud
-    .from("mapper_publications")
-    .upsert(
-      {
-        source_id: item.id,
-        kind: item.kind,
-        name: item.name,
-        owner_id: owner,
-        document: doc,
-        assets: [...assets],
-      },
-      { onConflict: "owner_id,source_id" },
-    );
+  const { error } = await cloud.from("mapper_publications").upsert(
+    {
+      source_id: item.id,
+      kind: item.kind,
+      name: item.name,
+      owner_id: owner,
+      document: doc,
+      assets: [...assets],
+    },
+    { onConflict: "owner_id,source_id" },
+  );
   if (error) throw error;
 }
 export function download(name: string, value: unknown) {
   const url = URL.createObjectURL(
-    new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }),
+    typeof value === "string"
+      ? new Blob([value], { type: "application/xml" })
+      : new Blob([JSON.stringify(value, null, 2)], {
+          type: "application/json",
+        }),
   );
   const a = document.createElement("a");
   a.href = url;
