@@ -48,9 +48,11 @@ export function DeviceEditor({
   libraryMapping,
   refreshControl,
   peers,
+  onDraft,
 }: {
   device?: CloudDevice;
   peers?: Mapping[];
+  onDraft?: (draft: Mapping | null) => void;
   refreshControl?: ReactNode;
   libraryMapping?: Mapping;
   owner: string;
@@ -101,6 +103,10 @@ export function DeviceEditor({
     dirty(modified);
     return () => dirty(false);
   }, [modified, dirty]);
+  useEffect(() => {
+    onDraft?.(modified ? m : null);
+    return () => onDraft?.(null);
+  }, [onDraft, modified, m]);
   const update = (value: Mapping) => {
     if (
       value.optionsXml === m.optionsXml &&

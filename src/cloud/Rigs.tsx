@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FeedIndex } from "../lib/templateFeed";
 import { createPortal } from "react-dom";
 import { Ico } from "../components/icons";
@@ -7,8 +7,11 @@ import {
   checkedMapping,
   unpackDevice,
   type CloudDevice,
+  type Mapping,
   type Rig,
 } from "./mapping";
+import { deviceSignals, type Signal } from "./controlSignals";
+import { SignalBadges } from "./ControlToolbar";
 import { DeviceEditor } from "./DeviceEditor";
 import { BindingBrowser } from "./BindingBrowser";
 import { deviceLabel, catalogVersion, slotKind } from "./deviceWorkspace";
@@ -39,6 +42,30 @@ export function Rigs({
   const d = devices.find(
     (device) => device.rig_id === id && device.device_key === key,
   );
+  const [draft, setDraft] = useState<Mapping | null>(null);
+  const statuses = useMemo(() => {
+    const mappings = devices.map((row) => row === d && draft ? draft : row.pending ?? row.mapping);
+    return new Map(devices.map((row, index) => {
+      const tags = new Set<Signal>();
+      const signals = deviceSignals(mappings[index], row.mapping, row.inputReport, mappings.filter((_, i) => i !== index));
+      for (const action of signals.actions.values()) {
+        for (const tag of ["Conflict", "New", "In game"] as const) if (action.has(tag)) tags.add(tag);
+      }
+      return [row.device_key, tags] as const;
+    }));
+  }, [devices, d, draft]);
+  function dots(x: CloudDevice) {
+    const tags = statuses.get(x.device_key);
+    return <>
+      {tags?.has("Conflict") && <i className="device-conflict" role="img" aria-label="Binding conflict" title="Binding conflict" />}
+      {(x.pending || tags?.has("New")) && <i className="device-local" role="img" aria-label={x.pending ? "Pending sync" : "New edits"} title={x.pending ? "Pending sync" : "New edits"} />}
+      {tags?.has("In game") && <i className="device-game" role="img" aria-label="Changed in game" title="Changed in game" />}
+    </>;
+  }
+  function deviceTitle(x: CloudDevice) {
+    const tags = statuses.get(x.device_key);
+    return [deviceLabel(x.mapping), ...(tags ?? [])].join(" · ");
+  }
   function mayLeave() {
     return !dirty || confirm("Discard the unqueued edits on this device?");
   }
@@ -249,8 +276,9 @@ export function Rigs({
                   {devices.map((x) => (
                     <button
                       key={x.device_key}
-                      title={deviceLabel(x.mapping)}
+                      title={deviceTitle(x)}
                       aria-label={deviceLabel(x.mapping)}
+                      aria-description={deviceTitle(x)}
                       aria-current={
                         screen === "device" && x.device_key === key
                           ? "page"
@@ -260,25 +288,7 @@ export function Rigs({
                     >
                       {deviceIcon(x)}
                       <span>{x.mapping.device.name}</span>
-                      {(x.pending || !!x.inputReport?.local.length) && (
-                        <i
-                          className="device-local"
-                          role="img"
-                          aria-label={
-                            x.pending ? "Pending sync" : "New desktop edits"
-                          }
-                          title={
-                            x.pending ? "Pending sync" : "New desktop edits"
-                          }
-                        />
-                      )}
-                      {!!x.inputReport?.game.length && (
-                        <i
-                          role="img"
-                          aria-label="Changed in game"
-                          title="Changed in game"
-                        />
-                      )}
+                      {dots(x)}
                     </button>
                   ))}
                 </div>
@@ -328,6 +338,7 @@ export function Rigs({
                     x.mapping.device.productName}
                 </small>
               </span>
+              <SignalBadges tags={statuses.get(x.device_key)} />
               {x.pending && <small>Pending sync</small>}
             </button>
           ))}
@@ -348,8 +359,9 @@ export function Rigs({
             </button>
             {devices.map((x) => (
               <button
-                title={deviceLabel(x.mapping)}
+                title={deviceTitle(x)}
                 aria-label={deviceLabel(x.mapping)}
+                      aria-description={deviceTitle(x)}
                 aria-pressed={deviceFilter === x.device_key}
                 key={x.device_key}
                 onClick={() =>
@@ -359,6 +371,7 @@ export function Rigs({
                 }
               >
                 {deviceIcon(x)}
+                {dots(x)}
               </button>
             ))}
           </div>
@@ -378,6 +391,7 @@ export function Rigs({
         <DeviceEditor
           key={JSON.stringify([id, key, d.revision])}
           device={d}
+          onDraft={setDraft}
           peers={devices
             .filter((v) => v.device_key !== key)
             .map((v) => v.pending ?? v.mapping)}

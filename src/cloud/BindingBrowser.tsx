@@ -232,6 +232,7 @@ export function BindingBrowser({
               onClick={() => toggle(group)}
             >
               {closed.has(group) ? "▸" : "▾"} {group} <span>{rows.length}</span>
+              <SignalBadges tags={new Set((["Conflict", "New", "In game"] as const).filter((tag) => rows.some((row) => row.tags.has(tag))))} />
             </button>
             {!closed.has(group) &&
               rows.map(({ a, marks, tags }) => (

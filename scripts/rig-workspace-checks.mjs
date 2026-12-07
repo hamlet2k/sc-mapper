@@ -56,7 +56,7 @@ export async function checkRigWorkspace(page, client, owner) {
   const gamepad = device(
     "Test gamepad",
     1003,
-    { id: "builtin-gamepad-xbox", name: "Gamepad" },
+    { id: "builtin-ps5-dualsense", name: "Sony PlayStation 5 DualSense" },
     [
       b("default", "ui_up", "x"),
       b("player", "leanleft", "shoulderl+a"),
@@ -204,6 +204,13 @@ export async function checkRigWorkspace(page, client, owner) {
   await page.getByText("Changed in game", { exact: true }).waitFor();
   await button("Discrepancies").click();
   await page.unroute(deviceReads, observeKeyboard);
+  const keyboardNav = page.locator(".device-links button").filter({hasText: "Test keyboard"});
+  assert.equal(await keyboardNav.locator(".device-conflict").count(), 1);
+  assert.equal(await layers.locator('[data-layer="rctrl"] .layer-conflict').count(), 1);
+  await button("Binding list").click();
+  await button("Collapse all").click();
+  await page.locator('.group-heading[aria-expanded="false"] [data-signal="Conflict"]').first().waitFor();
+  await button("Diagram").click();
   const f10 = page.locator('[data-key="f10"]');
   assert.ok(Number(await f10.getAttribute("data-count")) >= 1);
   assert.equal(await f10.getAttribute("data-conflict"), null);
@@ -278,6 +285,14 @@ export async function checkRigWorkspace(page, client, owner) {
   );
   assert.equal(await page.locator(".control-inspector .bound-card").count(), 0);
   await button("Test gamepad").click();
+  const picture = page.locator(".diagram-scroll img").first();
+  const picker = page.getByLabel("Diagram template");
+  await page.waitForFunction(() => document.querySelector(".diagram-scroll img")?.getAttribute("src")?.includes("ps5-dualsense"));
+  await picker.selectOption("builtin-xbox-series");
+  await page.waitForFunction(() => document.querySelector(".diagram-scroll img")?.getAttribute("src")?.includes("xbox-series"));
+  await picker.selectOption("");
+  await page.waitForFunction(() => document.querySelector(".diagram-scroll img")?.getAttribute("src")?.includes("ps5-dualsense"));
+  await picture.evaluate((img) => img.decode());
   await layers.locator('[data-layer="shoulderl"]').click();
   await button("Conflicts").click();
   const face = page.locator('[data-callout="a"]');

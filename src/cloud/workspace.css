@@ -1031,6 +1031,14 @@
 .key-foot b {
   color: #ffa19c;
 }
+.device-links i.device-conflict, .scope-filters i.device-conflict { background: #f87171; }
+.scope-filters i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+.scope-filters .device-local { background: #b08acc; }
+.scope-filters .device-game { background: #ecc365; }
+.gamepad-template-picker { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.layer-conflict { color: #ffb3af; margin-inline-start: .25rem; }
+.group-heading:has([data-signal="Conflict"]) { border-inline-start: 3px solid #f87171; }
+.group-heading .control-badge { float: none; margin-left: 5px; text-transform: none; letter-spacing: normal; }
 .heat-legend {
   padding-top: 8px;
 }

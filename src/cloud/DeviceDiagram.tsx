@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import gamepadPhotos from "../lib/gamepadPhotos.json";
 import { DeviceCanvas } from "../components/DeviceCanvas";
 import { isModifier, keyLabel } from "../lib/inputs";
 import { MAIN, NAV, NUMPAD, MOUSE } from "../lib/keyboardLayout";
@@ -67,10 +68,12 @@ export default function DeviceDiagram({
 }) {
   const slot = slotKind(mapping.device.jsSlot),
     mounted = mapping.device.template;
-  const id =
+  const [viewAs, setViewAs] = useState("");
+  const reportedId =
     slot === "gp" && (!mounted || mounted.id === "builtin-gamepad-xbox")
       ? "builtin-gamepad"
       : (mounted?.id ?? "");
+  const id = slot === "gp" && viewAs ? viewAs : reportedId;
   const [loaded, setTemplate] = useState<DeviceTemplate | null>(null),
     [status, setStatus] = useState("");
   const [callout, select] = useState(""),
@@ -103,6 +106,9 @@ export default function DeviceDiagram({
     }
     return counts;
   }, [signals]);
+  const conflictLayers = useMemo(() => new Set(
+    [...signals.inputs].filter(([, info]) => info.tags.has("Conflict")).map(([key]) => parts(key).layer)
+  ), [signals]);
   const combosByControl = useMemo(() => {
     const result = new Map<string, Set<string>>();
     for (const [combo, info] of signals.inputs) {
@@ -163,6 +169,17 @@ export default function DeviceDiagram({
       .includes(search.trim().toLowerCase());
   const toolbar = (
     <>
+      {slot === "gp" && <label className="gamepad-template-picker">Diagram template
+        <select value={viewAs} onChange={(e) => {
+          setViewAs(e.target.value);
+          select("");
+          setSelection({ label: "", positions: [] });
+        }}>
+          <option value="">From profile · {mounted?.name || "Gamepad"}</option>
+          <option value="builtin-gamepad">Gamepad</option>
+          {gamepadPhotos.map((pad) => <option key={pad.id} value={pad.id}>{pad.name}</option>)}
+        </select>
+      </label>}
       <ControlToolbar
         filters={filters}
         toggle={(f) =>
@@ -193,7 +210,8 @@ export default function DeviceDiagram({
               aria-pressed={layer === k}
               onClick={() => pin(k)}
             >
-              {modLabel(k)} <small>{layerCounts.get(k) ?? 0}</small>
+              {modLabel(k, id === "builtin-ps5-dualsense")} <small>{layerCounts.get(k) ?? 0}</small>
+              {conflictLayers.has(k) && <b className="layer-conflict" title="Binding conflict on this layer" aria-label="Binding conflict">!</b>}
             </button>
           ))}
         </div>

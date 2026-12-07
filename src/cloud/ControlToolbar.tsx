@@ -64,15 +64,15 @@ const modifiers: Record<string, string> = {
   ShiftLeft: "lshift",
   ShiftRight: "rshift",
 };
-export const modLabel = (layer: string) =>
+export const modLabel = (layer: string, dualSense = false) =>
   layer
     ? layer
         .split("+")
         .map((k) =>
           k === "shoulderl"
-            ? "LB"
+            ? (dualSense ? "L1" : "LB")
             : k === "shoulderr"
-              ? "RB"
+              ? (dualSense ? "R1" : "RB")
               : keyLabel(k, "kb"),
         )
         .join("+")
