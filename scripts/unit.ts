@@ -1256,12 +1256,27 @@ console.log('controllers: duplicates, >128 buttons, Chromium');
     assert.deepEqual(rocker.inputs, ['button7', 'button20', 'button8']);
     assert.equal(tp.inputRole(rocker, 1), 'Center · Mode B only');
   });
-  t('device templates (63 devices): photos per device, real numbering where published, unassigned spots elsewhere, links, groups', () => {
+  t('photo gamepads match gp slots and keep the physical controls on the same SC inputs', () => {
+    const all = [...BUILTIN_TEMPLATES, ...DEVICE_TEMPLATES];
+    for (const [vendor, productId, id, south] of [
+      ['045E', '0B12', 'builtin-xbox-series', 'A'],
+      ['054C', '0CE6', 'builtin-ps5-dualsense', 'Cross'],
+    ]) {
+      const identity = { vendor, productId, name: 'Wireless Controller' };
+      const t = tp.pickTemplate(all, { ...identity, slot: 'gp' }).template;
+      assert.equal(t.id, id);
+      assert.notEqual(tp.pickTemplate(all, { ...identity, slot: 'js' }).template.id, id);
+      assert.equal(t.callouts.find(c => c.inputs.includes('a'))?.label, south);
+      assert.deepEqual(t.callouts.flatMap(c => c.inputs).sort(), [...cap.GP_BUTTONS, ...cap.GP_AXES].sort());
+      assert.ok(t.views?.[0].image?.endsWith('.webp'));
+    }
+  });
+  t('device templates (65 devices): photos per device, real numbering where published, unassigned spots elsewhere, links, groups', () => {
     const jsName = /^(button\d{1,3}|hat[1-4]_(up|down|left|right)|x|y|z|rotx|roty|rotz|slider[12])$/;
     const all = [...BUILTIN_TEMPLATES, ...DEVICE_TEMPLATES];
-    assert.equal(DEVICE_TEMPLATES.length, 63, 'includes both Viper configurations');
+    assert.equal(DEVICE_TEMPLATES.length, 65, 'includes both Viper configurations');
     assert.equal(new Set(all.map((x) => x.id)).size, all.length, 'unique ids');
-    const USB = new Set(['builtin-tm-viper-tqs', 'builtin-tm-warthog-stick', 'builtin-tm-warthog-throttle', 'builtin-tm-t16000m', 'builtin-tm-twcs', 'builtin-moza-ab6', 'builtin-winctrl-ursa-combat',
+    const USB = new Set(['builtin-xbox-series', 'builtin-ps5-dualsense', 'builtin-tm-viper-tqs', 'builtin-tm-warthog-stick', 'builtin-tm-warthog-throttle', 'builtin-tm-t16000m', 'builtin-tm-twcs', 'builtin-moza-ab6', 'builtin-winctrl-ursa-combat',
       'builtin-winctrl-orion-pedals', 'builtin-winctrl-carrierace-mfd-l', 'builtin-winctrl-carrierace-pto2', 'builtin-winctrl-carrierace-ufc-hud', 'builtin-azeron-keypad', 'builtin-honeycomb-bravo',
       'builtin-honeycomb-charlie', 'builtin-logitech-flight-rudder', 'builtin-mfg-crosswind', 'builtin-tm-tfrp', 'builtin-tm-tpr', 'builtin-vkb-t-rudder', 'builtin-winctrl-viperace-icp',
       'builtin-vkb-gunfighter-mcg', 'builtin-virpil-mt50cm', 'builtin-tm-cougar-mfd',
@@ -1284,7 +1299,7 @@ console.log('controllers: duplicates, >128 buttons, Chromium');
           && !(['builtin-winctrl-viperace', 'builtin-moza-ab6-viperace'].includes(d.id) && c.id === 'minib' && i === 'button26')
           && !(d.id === 'builtin-tm-cougar-mfd' && c.id === '21itljm4' && i === 'button28'))).filter(Boolean);
       assert.equal(new Set(inputs).size, inputs.length, `${d.id}: every input on one callout`);
-      for (const i of inputs) assert.ok(jsName.test(i) || (d.id === 'builtin-virpil-cdt-aeromax' && /^mode[12]$/.test(i)), `${d.id}: ${i}`);
+      for (const i of inputs) assert.ok((d.slot === 'gp' ? [...cap.GP_BUTTONS, ...cap.GP_AXES].includes(i) : jsName.test(i)) || (d.id === 'builtin-virpil-cdt-aeromax' && /^mode[12]$/.test(i)), `${d.id}: ${i}`);
       const open = d.callouts.reduce((n, c) => n + tp.unassignedCount(c), 0);
       if (d.id === 'builtin-logitech-x56-throttle') {
         assert.equal(open, 1, 'X56 throttle: only the slider second position stays unassigned');
@@ -1467,7 +1482,7 @@ console.log('controllers: duplicates, >128 buttons, Chromium');
     // picker groups: user templates, generic built-ins, then brands A-Z
     const mine = { ...tp.newTemplate('js', 'Mine'), brand: 'Thrustmaster' };
     const gr = tp.templateGroups([mine, ...all]);
-    assert.deepEqual(gr.map((g) => g.label), ['Your templates', 'Generic (built-in)', 'Azeron', 'Buddy-Fox Simulations', 'Honeycomb', 'Logitech', 'MFG', 'MOZA', 'Thrustmaster', 'Total Controls', 'VIRPIL', 'VKB', 'WINCTRL']);
+    assert.deepEqual(gr.map((g) => g.label), ['Your templates', 'Generic (built-in)', 'Azeron', 'Buddy-Fox Simulations', 'Honeycomb', 'Logitech', 'MFG', 'Microsoft', 'MOZA', 'Sony', 'Thrustmaster', 'Total Controls', 'VIRPIL', 'VKB', 'WINCTRL']);
     assert.deepEqual(gr[0].templates.map((x) => x.name), ['Mine'], 'a user copy of a brand template stays under “Your templates”');
     assert.equal(gr.find((g) => g.label === 'Thrustmaster')!.templates.length, 9, 'Thrustmaster catalog includes both Viper TQS configurations');
     // a copy of an unassigned template takes numbers per callout (the editor's “Customize a copy” path)
@@ -2759,16 +2774,16 @@ console.log('controllers: duplicates, >128 buttons, Chromium');
     const d = DEVICE_TEMPLATES.find((x) => x.id === 'builtin-winctrl-orion')!;
     assert.ok(!d.loadImage && d.views!.length === 2 && d.views!.every((v) => v.image!.startsWith('/device-photos/')), 'Orion uses its two exported photo views');
     assert.deepEqual(DEVICE_TEMPLATES.filter((x) => !x.views?.length).map((x) => x.id), [], 'every device template has a photo layout');
-    assert.equal(DEVICE_TEMPLATES.filter((x) => x.views?.length).length, 63, 'all device templates have photo views');
-    assert.equal(DEVICE_TEMPLATES.flatMap((x) => x.views ?? []).length, 118, 'includes two Viper throttle and four Mission Pack photo views');
+    assert.equal(DEVICE_TEMPLATES.filter((x) => x.views?.length).length, 65, 'all device templates have photo views');
+    assert.equal(DEVICE_TEMPLATES.flatMap((x) => x.views ?? []).length, 120, 'includes two Viper throttle and four Mission Pack photo views');
     let calls = 0;
     const lazy = { ...d, id: 'test-lazy-picture', views: undefined, loadImage: async () => { calls++; return 'data:image/svg+xml,<svg/>'; } };
     const r = await tp.resolveTemplateImage(lazy);
     assert.ok(r.image === 'data:image/svg+xml,<svg/>' && !(lazy as { image?: string }).image, 'picture resolves, template untouched');
     assert.equal((await tp.resolveTemplateImage(lazy)).image, r.image, 'cached'); assert.equal(calls, 1);
     const imgs = await Promise.all(DEVICE_TEMPLATES.map((x) => tp.resolveTemplateImage(x).then((y) => y.image ?? y.views!.map((v) => v.image).join()))); // (photo templates: their views' photos)
-    assert.equal(new Set(imgs).size, 63, 'one distinct set of pictures per device');
-    passed++; console.log('  ✓ device template pictures: all 63 photo templates (distinct), lazy pictures cached');
+    assert.equal(new Set(imgs).size, 65, 'one distinct set of pictures per device');
+    passed++; console.log('  ✓ device template pictures: all 65 photo templates (distinct), lazy pictures cached');
   }
   t('saved picks of the removed classic templates move to the default stick / throttle (and are saved back)', () => {
     const js = { name: 'VKBsim Gladiator EVO R', vendor: '231D', productId: '0200', buttons: 32, slot: 'js' as const };

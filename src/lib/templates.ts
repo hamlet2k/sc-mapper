@@ -696,7 +696,7 @@ export function liveInputs(kind: 'js' | 'gp', state: { buttons: boolean[]; axes:
 /* ------------------------------------------------------------- bindings */
 const DERIVED: Record<string, string[]> = {
   thumblx: ['thumbl_left', 'thumbl_right'], thumbly: ['thumbl_up', 'thumbl_down'], thumbrx: ['thumbr_left', 'thumbr_right'], thumbry: ['thumbr_up', 'thumbr_down'],
-  triggerl_btn: ['triggerl'], triggerr_btn: ['triggerr'],
+  triggerl_btn: ['triggerl', 'triggerl_r_btn'], triggerr_btn: ['triggerr'],
 };
 /** inputs whose bindings show on a callout: its own plus directions of a gamepad stick / analog trigger */
 export const coveredInputs = (c: Pick<Callout, 'inputs'>) => [...c.inputs.filter(Boolean), ...c.inputs.flatMap((i) => DERIVED[i] ?? [])];

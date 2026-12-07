@@ -4,6 +4,8 @@
 // gamepad stay the fallback for every other device.
 import type { Callout, CalloutKind, DeviceTemplate, TemplateView } from './templates';
 import type { DeviceArt } from './deviceArtTypes';
+import { DEFAULT_GAMEPAD } from './builtinTemplates';
+import gamepadPhotos from './gamepadPhotos.json';
 import viperTqs from './viperTqs.json';
 import { DEVICE_ART, DEVICE_SVG } from './deviceArt';
 import { DEVICE_PHOTO_LAYOUTS, type DevicePhotoLayout } from './devicePhotoLayouts';
@@ -2740,5 +2742,17 @@ photoTplExactViews({
   match: [{ name: 'Viper TQS Mission Pack' }],
   notes: viperNotes + ' Includes the panel connected through the throttle. Use Firefox for live detection of buttons above 32.',
 }, viperViews, viperCallouts);
+
+// Use the game's standard gamepad inputs with the labels and geometry of each physical pad.
+for (const pad of gamepadPhotos) {
+  const callouts = DEFAULT_GAMEPAD.callouts.map(({ id, kind, inputs, group }) => ({
+    id, kind, inputs: [...inputs], group, view: 'main',
+    ...pad.controls[id as keyof typeof pad.controls],
+  }));
+  photoTplExact({
+    id: pad.id, name: pad.name, brand: pad.brand, slot: 'gp', category: 'gamepad', match: pad.match,
+    notes: 'Standard gamepad inputs for Star Citizen (gp1).',
+  }, pad.photo, 'main', 'Front', 1400, 840, callouts);
+}
 
 export const DEVICE_TEMPLATES: DeviceTemplate[] = ALL;
