@@ -1,28 +1,33 @@
 import { useEffect, useMemo, useState } from "react";
 import { DeviceCanvas } from "../components/DeviceCanvas";
-import { keyLabel } from "../lib/inputs";
+import { isModifier, keyLabel } from "../lib/inputs";
 import { MAIN, NAV, NUMPAD, MOUSE } from "../lib/keyboardLayout";
 import {
   inputRole,
   coveredInputs,
-  splitCombo,
   cleanTemplate,
   type DeviceTemplate,
 } from "../lib/templates";
 import { cloud } from "./client";
 import { portable } from "./library";
 import type { Mapping } from "./mapping";
-import {
-  actionFor,
-  actionId,
-  bindingGroups,
-  conflictingActions,
-  sameBindings,
-  effectiveGroups,
-  inputName,
-  slotKind,
-} from "./deviceWorkspace";
+import { inputName, slotKind } from "./deviceWorkspace";
 
+import { mousePicture } from "./mousePicture";
+import {
+  matchesFilter,
+  withLayer,
+  parts,
+  type Signal,
+  type ControlFilter,
+  type ControlSignals,
+} from "./controlSignals";
+import {
+  ControlToolbar,
+  SignalBadges,
+  modLabel,
+  useHeldLayer,
+} from "./ControlToolbar";
 export async function mountedTemplate(
   owner: string,
   id: string,
@@ -48,11 +53,13 @@ export default function DeviceDiagram({
   owner,
   mapping,
   choose,
-  reported,
+  signals,
+  gameReportAvailable,
 }: {
   owner: string;
   mapping: Mapping;
-  reported: Mapping;
+  signals: ControlSignals;
+  gameReportAvailable: boolean;
   choose: (
     label: string,
     positions: { input: string; label: string }[],
@@ -64,59 +71,135 @@ export default function DeviceDiagram({
     slot === "gp" && (!mounted || mounted.id === "builtin-gamepad-xbox")
       ? "builtin-gamepad"
       : (mounted?.id ?? "");
-  const [template, setTemplate] = useState<DeviceTemplate | null>(null),
+  const [loaded, setTemplate] = useState<DeviceTemplate | null>(null),
     [status, setStatus] = useState("");
   const [callout, select] = useState(""),
     [chosenView, setView] = useState("");
   const [search, setSearch] = useState(""),
-    [filters, setFilters] = useState<string[]>([]);
-  const marks = useMemo(() => {
+    [filters, setFilters] = useState<ControlFilter[]>([]);
+  const [pinned, pin] = useState("");
+  const held = useHeldLayer(slot === "kb" || slot === "mo");
+  const layered = slot !== "js",
+    layer = layered ? held || pinned : "";
+  const [selection, setSelection] = useState<{
+    label: string;
+    positions: { input: string; label: string }[];
+  } | null>(null);
+  useEffect(() => {
+    if (selection)
+      choose(
+        selection.label,
+        selection.positions.map((p) => ({
+          ...p,
+          input: withLayer(p.input, layer),
+        })),
+      );
+  }, [selection, layer, choose]);
+  const layerCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const [key, info] of signals.inputs) {
+      const { layer } = parts(key);
+      counts.set(layer, (counts.get(layer) ?? 0) + info.ids.size);
+    }
+    return counts;
+  }, [signals]);
+  const combosByControl = useMemo(() => {
     const result = new Map<string, Set<string>>();
-    function flag(input: string, value: string) {
-      if (!input.trim()) return;
-      const key = splitCombo(input).main;
-      const tags = result.get(key) ?? new Set();
-      tags.add(value);
-      result.set(key, tags);
+    for (const [combo, info] of signals.inputs) {
+      if (!info.ids.size) continue;
+      const key = parts(combo).main;
+      const active = result.get(key) ?? new Set<string>();
+      active.add(combo);
+      result.set(key, active);
     }
-    const groups = effectiveGroups(mapping),
-      before = effectiveGroups(reported);
-    const conflicts = conflictingActions(
-      groups,
-      new Set(bindingGroups(mapping.bindings).keys()),
-    );
-    const uses = new Map<string, Set<string>>();
-    for (const id of new Set([...groups.keys(), ...before.keys()])) {
-      const next = groups.get(id) ?? [],
-        old = before.get(id) ?? [];
-      if (!sameBindings(next, old))
-        for (const b of [...next, ...old]) flag(b.input, "Changed");
-      for (const b of old)
-        if (b.input.trim() && !next.some((n) => n.input === b.input))
-          flag(b.input, "Cleared");
-      for (const b of next) {
-        if (!b.input.trim()) continue;
-        const ids = uses.get(b.input) ?? new Set();
-        ids.add(actionId(b));
-        uses.set(b.input, ids);
-        if (conflicts.has(id)) flag(b.input, "Conflicts");
-      }
-    }
-    for (const [input, ids] of uses) if (ids.size > 1) flag(input, "Shared");
     return result;
-  }, [mapping, reported]);
+  }, [signals]);
+  const layers = [
+    ...new Set([
+      ...(slot === "gp"
+        ? ["", "shoulderl"]
+        : ["", "lalt", "ralt", "lctrl", "rctrl", "lshift", "rshift"]),
+      ...layerCounts.keys(),
+      layer,
+    ]),
+  ];
   const inputs = useMemo(() => {
-    const result = new Map<string, string[]>();
-    for (const rows of effectiveGroups(mapping).values())
-      for (const b of rows)
-        if (b.input.trim()) {
-          const { main, prefix } = splitCombo(b.input);
-          const names = result.get(main) ?? [];
-          names.push((prefix ? prefix + " + " : "") + actionFor(b).label);
-          result.set(main, names);
-        }
+    const names = new Map<string, string[]>();
+    for (const [key, info] of signals.inputs) {
+      const p = parts(key);
+      if (layered && withLayer(p.main, layer) !== key) continue;
+      const hits = [...(names.get(p.main) ?? []), ...info.names];
+      if (hits.length) names.set(p.main, hits);
+    }
+    return names;
+  }, [signals, layer, layered]);
+  const physicalTags = useMemo(() => {
+    const result = new Map<string, Set<Signal>>();
+    for (const [key, info] of signals.inputs) {
+      const base = parts(key).main;
+      const tags = result.get(base) ?? new Set<Signal>();
+      for (const t of info.tags) tags.add(t);
+      result.set(base, tags);
+    }
     return result;
-  }, [mapping]);
+  }, [signals]);
+  const tagsFor = (key: string) =>
+    (layered
+      ? signals.inputs.get(withLayer(key, layer))?.tags
+      : physicalTags.get(key)) ?? new Set<Signal>();
+  const match = (keys: string[], label: string) =>
+    filters.every((f) => keys.some((k) => matchesFilter(tagsFor(k), f))) &&
+    [
+      label,
+      ...keys,
+      ...keys.flatMap((k) => [
+        inputName(k),
+        ...(inputs.get(k) ?? []),
+        ...(signals.inputs.get(withLayer(k, layer))?.ids ?? []),
+      ]),
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
+  const toolbar = (
+    <>
+      <ControlToolbar
+        filters={filters}
+        toggle={(f) =>
+          setFilters((old) =>
+            old.includes(f) ? old.filter((v) => v !== f) : [...old, f],
+          )
+        }
+        search={search}
+        setSearch={setSearch}
+      />
+      {filters.includes("Discrepancies") && !gameReportAvailable && (
+        <small className="report-hint">
+          Showing web edits. In-game changes appear after a Windows client with
+          input reporting syncs.
+        </small>
+      )}
+      {layered && (
+        <div
+          className="modifier-layers"
+          role="group"
+          aria-label="Modifier layer"
+        >
+          <small>Modifier</small>
+          {layers.map((k) => (
+            <button
+              key={k}
+              data-layer={k || "none"}
+              aria-pressed={layer === k}
+              onClick={() => pin(k)}
+            >
+              {modLabel(k)} <small>{layerCounts.get(k) ?? 0}</small>
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
   useEffect(() => {
     let active = true;
     if (!id || slot === "kb" || slot === "mo") return;
@@ -141,72 +224,118 @@ export default function DeviceDiagram({
       active = false;
     };
   }, [id, owner, slot]);
-  if (slot === "kb" || slot === "mo") {
-    const keyButton = (key: string, label = keyLabel(key, slot)) => (
-      <button
-        aria-label={label}
-        title={(inputs.get(key) ?? []).join(", ") || label}
-        className={inputs.has(key) ? "assigned-key" : ""}
-        aria-pressed={callout === key}
-        onClick={() => {
-          select(key);
-          choose(label, [{ input: key, label }]);
-        }}
-      >
-        {label}
-      </button>
-    );
-    if (slot === "mo")
+  if (slot === "kb") {
+    const keyButton = (key: string, label = keyLabel(key, slot)) => {
+      const combo = withLayer(key, layer),
+        info = signals.inputs.get(combo),
+        count = info?.ids.size ?? 0,
+        tags = tagsFor(key);
+      const combos = combosByControl.get(key);
+      const other = !!combos && combos.size > Number(combos.has(combo));
       return (
-        <div className="mouse-buttons" aria-label="Mouse controls">
-          {MOUSE.map((key) => (
-            <div key={key}>{keyButton(key)}</div>
-          ))}
-        </div>
+        <button
+          aria-label={label}
+          title={[
+            combo,
+            count + " actions",
+            ...tags,
+            ...(info?.names ?? []),
+          ].join(" · ")}
+          aria-pressed={key === callout}
+          data-key={key}
+          data-combo={combo}
+          data-count={count}
+          data-heat={count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : 3}
+          data-conflict={tags.has("Conflict") || undefined}
+          data-game={tags.has("In game") || undefined}
+          data-new={tags.has("New") || undefined}
+          data-dim={!match([key], label) || undefined}
+          data-mod={layer.split("+").includes(key) || undefined}
+          onClick={() => {
+            if (isModifier(key)) pin(pinned === key ? "" : key);
+            select(key);
+            setSelection({ label, positions: [{ input: key, label }] });
+          }}
+        >
+          <span>{label}</span>
+          <span className="key-foot">
+            {count || ""}
+            {tags.has("Conflict") && <b aria-label="Conflict">!</b>}
+            {other && <i title="Also assigned on another modifier layer" />}
+          </span>
+        </button>
       );
+    };
     return (
-      <div className="keyboard-scroll">
-        <div className="physical-keyboard" aria-label="Keyboard controls">
-          {[MAIN, NAV].map((section, i) => (
-            <div className="keyboard-section" key={i}>
-              {section.map((row, i) => (
-                <div className="key-row" key={i}>
-                  {row.map((k, j) =>
-                    "k" in k ? (
-                      <div key={j} style={{ flex: k.w ?? 1 }}>
-                        {keyButton(k.k, k.label)}
-                      </div>
-                    ) : (
-                      <span key={j} style={{ flex: k.gap }} />
-                    ),
-                  )}
+      <section className="keyboard-panel" aria-label="Keyboard diagram">
+        {toolbar}
+        <div className="keyboard-scroll">
+          <div className="physical-keyboard" aria-label="Keyboard controls">
+            {[MAIN, NAV].map((section, i) => (
+              <div className="keyboard-section" key={i}>
+                {section.map((row, i) => (
+                  <div className="key-row" key={i}>
+                    {row.map((k, j) =>
+                      "k" in k ? (
+                        <div key={j} style={{ flex: k.w ?? 1 }}>
+                          {keyButton(k.k, k.label)}
+                        </div>
+                      ) : (
+                        <span key={j} style={{ flex: k.gap }} />
+                      ),
+                    )}
+                  </div>
+                ))}
+              </div>
+            ))}
+            <div className="keyboard-numpad">
+              {NUMPAD.map(([key, col, row, w, h]) => (
+                <div
+                  key={key}
+                  style={{
+                    gridArea:
+                      row - 1 + " / " + col + " / span " + h + " / span " + w,
+                  }}
+                >
+                  {keyButton(key)}
                 </div>
               ))}
             </div>
-          ))}
-          <div className="keyboard-numpad">
-            {NUMPAD.map(([key, col, row, w, h]) => (
-              <div
-                key={key}
-                style={{
-                  gridArea:
-                    row - 1 + " / " + col + " / span " + h + " / span " + w,
-                }}
-              >
-                {keyButton(key)}
-              </div>
-            ))}
           </div>
         </div>
-      </div>
+        {MOUSE.some((k) => inputs.has(k) || tagsFor(k).size > 0) && (
+          <div
+            className="keyboard-mouse-strip"
+            aria-label="Mouse inputs assigned on Keyboard"
+          >
+            {MOUSE.filter((k) => inputs.has(k) || tagsFor(k).size > 0).map(
+              (k) => (
+                <div key={k}>{keyButton(k)}</div>
+              ),
+            )}
+          </div>
+        )}
+        <div className="heat-legend" aria-label="Keyboard heat legend">
+          <span data-heat="1">1 action</span>
+          <span data-heat="2">2–3 actions</span>
+          <span data-heat="3">4+ actions</span>
+          <span data-signal="Conflict">Conflict</span>
+          <span data-signal="In game">In game</span>
+          <span data-signal="New">New</span>
+        </div>
+      </section>
     );
   }
+  const template = slot === "mo" ? mousePicture : loaded;
   if (!template)
     return (
-      <p>
-        {status ||
-          "Choose a mounted template in Windows to see its device picture."}
-      </p>
+      <>
+        {toolbar}
+        <p>
+          {status ||
+            "Choose a mounted template in Windows to see its device picture."}
+        </p>
+      </>
     );
   const first = template.views?.[0]?.id;
   const counts = new Map<string, number>();
@@ -229,23 +358,17 @@ export default function DeviceDiagram({
     select(id);
     const c = template!.callouts.find((c) => c.id === id);
     if (c)
-      choose(
-        c.label || c.id,
-        coveredInputs(c).map((input) => ({
+      setSelection({
+        label: c.label || c.id,
+        positions: coveredInputs(c).map((input) => ({
           input,
           label:
             (c.inputs.includes(input) &&
               inputRole(c, c.inputs.indexOf(input))) ||
             inputName(input),
         })),
-      );
+      });
   }
-  const match = (keys: string[], label: string) =>
-    filters.every((f) => keys.some((k) => marks.get(k)?.has(f))) &&
-    [label, ...keys, ...keys.flatMap((k) => inputs.get(k) ?? [])]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.trim().toLowerCase());
   return (
     <section className="diagram-panel" aria-label="Device picture">
       {!!template.views?.length && (
@@ -257,7 +380,7 @@ export default function DeviceDiagram({
               onClick={() => {
                 setView(v.id);
                 select("");
-                choose("", []);
+                setSelection({ label: "", positions: [] });
               }}
             >
               {v.label} <small>{counts.get(v.id) ?? 0}</small>
@@ -265,30 +388,7 @@ export default function DeviceDiagram({
           ))}
         </div>
       )}
-      <div className="diagram-filters">
-        <input
-          aria-label="Find a control"
-          type="search"
-          placeholder="Find a control or binding…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {["Changed", "Conflicts", "Shared", "Cleared"].map((f) => (
-          <button
-            key={f}
-            aria-pressed={filters.includes(f)}
-            onClick={() =>
-              setFilters(
-                filters.includes(f)
-                  ? filters.filter((q) => q !== f)
-                  : [...filters, f],
-              )
-            }
-          >
-            {f}
-          </button>
-        ))}
-      </div>
+      {toolbar}
       <div className="diagram-scroll">
         <DeviceCanvas
           template={template}
@@ -299,9 +399,15 @@ export default function DeviceDiagram({
           stateOf={(c) => ({
             active: false,
             dim: !match(coveredInputs(c), c.label || c.id),
-            tone: coveredInputs(c).some((k) => inputs.has(k))
-              ? "bound"
-              : "unbound",
+            tone: coveredInputs(c).some((k) => tagsFor(k).has("Conflict"))
+              ? "conflict"
+              : coveredInputs(c).some(
+                    (k) => tagsFor(k).has("New") || tagsFor(k).has("In game"),
+                  )
+                ? "custom"
+                : coveredInputs(c).some((k) => inputs.has(k))
+                  ? "bound"
+                  : "unbound",
           })}
           renderLabel={(c) => {
             const keys = coveredInputs(c);
@@ -327,6 +433,9 @@ export default function DeviceDiagram({
                 onClick={() => selectCallout(c.id)}
               >
                 <b>{c.label || c.id}</b>
+                <SignalBadges
+                  tags={new Set(keys.flatMap((k) => [...tagsFor(k)]))}
+                />
                 {labels.length ? (
                   labels
                     .slice(0, 3)
@@ -351,7 +460,9 @@ export default function DeviceDiagram({
       )}
       {(() => {
         const drawn = new Set(template.callouts.flatMap(coveredInputs));
-        const extra = Array.from(inputs.keys()).filter((k) => !drawn.has(k));
+        const extra = Array.from(physicalTags.keys()).filter(
+          (k) => !drawn.has(k) && (inputs.has(k) || tagsFor(k).size > 0),
+        );
         return (
           extra.length > 0 && (
             <div className="extra-controls">
@@ -359,12 +470,18 @@ export default function DeviceDiagram({
               {extra.map((k) => (
                 <button
                   key={k}
+                  data-dim={!match([k], inputName(k)) || undefined}
                   onClick={() => {
                     select("");
-                    choose(inputName(k), [{ input: k, label: inputName(k) }]);
+                    setSelection({
+                      label: inputName(k),
+                      positions: [{ input: k, label: inputName(k) }],
+                    });
                   }}
                 >
-                  {inputName(k)} · {inputs.get(k)?.[0]}
+                  {inputName(k)}
+                  {inputs.get(k)?.[0] && " · " + inputs.get(k)?.[0]}{" "}
+                  <SignalBadges tags={tagsFor(k)} />
                 </button>
               ))}
             </div>

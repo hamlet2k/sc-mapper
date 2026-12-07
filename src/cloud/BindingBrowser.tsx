@@ -1,3 +1,10 @@
+import {
+  deviceSignals,
+  type ControlSignals,
+  type Signal,
+} from "./controlSignals";
+import { SignalBadges } from "./ControlToolbar";
+import type { CloudDevice } from "./mapping";
 import { useMemo, useState } from "react";
 import { MAIN, NAV, NUMPAD, MOUSE } from "../lib/keyboardLayout";
 import { GP_AXES, GP_BUTTONS, JS_AXES } from "../lib/capture";
@@ -7,7 +14,6 @@ import type { Binding, Mapping } from "./mapping";
 import {
   actions,
   actionFor,
-  conflictingActions,
   binding,
   bindingGroups,
   deviceLabel,
@@ -17,7 +23,6 @@ import {
   modes,
   sameBindings,
   setAction,
-  sharedInputs,
   slotKind,
   type Action,
 } from "./deviceWorkspace";
@@ -30,8 +35,12 @@ export function BindingBrowser({
   onEdit,
   control,
   picking = false,
+  currentSignals,
+  rigDevices,
 }: {
   devices: Mapping[];
+  currentSignals?: ControlSignals;
+  rigDevices?: CloudDevice[];
   current?: Mapping;
   reported?: Mapping;
   control?: string;
@@ -54,17 +63,21 @@ export function BindingBrowser({
     () =>
       devices.map((m) => {
         const groups = effectiveGroups(m);
-        return {
-          m,
-          groups,
-          inputs: sharedInputs(groups),
-          conflicts: conflictingActions(
-            groups,
-            new Set(bindingGroups(m.bindings).keys()),
-          ),
-        };
+        const row = rigDevices?.find((d) => (d.pending ?? d.mapping) === m);
+        const signals =
+          m === current && currentSignals
+            ? currentSignals
+            : deviceSignals(
+                m,
+                row?.mapping,
+                row?.inputReport,
+                rigDevices
+                  ?.filter((d) => d !== row)
+                  .map((d) => d.pending ?? d.mapping),
+              );
+        return { m, groups, signals };
       }),
-    [devices],
+    [devices, current, currentSignals, rigDevices],
   );
   const before = useMemo(
     () => reported && effectiveGroups(reported),
@@ -78,14 +91,19 @@ export function BindingBrowser({
     if (before)
       for (const [id, bs] of before)
         if (!entries.has(id)) entries.set(id, actionFor(bs[0]));
+    for (const { signals } of scope)
+      for (const id of signals.actions.keys())
+        if (!entries.has(id)) {
+          const [map, name] = id.split("/");
+          if (map && name)
+            entries.set(id, { id, map, name, label: name, group: map });
+        }
     const sections = new Map<
       string,
       {
         a: Action;
         marks: { m: Mapping; input: string }[];
-        edited: boolean;
-        added: boolean;
-        shared: boolean;
+        tags: Set<Signal>;
       }[]
     >();
     const query = search.trim().toLowerCase();
@@ -95,22 +113,16 @@ export function BindingBrowser({
           .filter((b) => b.input.trim())
           .map((b) => ({ m, input: b.input })),
       );
-      const edited =
-        !!before && !sameBindings(scope[0]?.groups.get(a.id), before.get(a.id));
-      const isShared = scope.some(({ groups, inputs }) =>
-        groups
-          .get(a.id)
-          ?.some((b) => (inputs.get(normalizeCombo(b.input))?.size ?? 0) > 1),
+      const tags = new Set(
+        scope.flatMap((s) => [...(s.signals.actions.get(a.id) ?? [])]),
       );
+      const discrepancy = tags.has("New") || tags.has("In game");
       if (
-        (conflicts && !scope.some((s) => s.conflicts.has(a.id))) ||
-        (cleared &&
-          !scope.some((s) =>
-            s.groups.get(a.id)?.some((b) => !b.input.trim()),
-          )) ||
-        (mapped && !marks.length && !edited) ||
-        (shared && !isShared) ||
-        (changed && !edited)
+        (conflicts && !tags.has("Conflict")) ||
+        (cleared && !tags.has("Cleared")) ||
+        (mapped && !marks.length && !discrepancy) ||
+        (shared && !tags.has("Shared")) ||
+        (changed && !discrepancy)
       )
         continue;
       if (control && !marks.some((b) => splitCombo(b.input).main === control))
@@ -133,18 +145,11 @@ export function BindingBrowser({
       )
         continue;
       if (!sections.has(a.group)) sections.set(a.group, []);
-      sections
-        .get(a.group)!
-        .push({
-          a,
-          marks,
-          edited,
-          added:
-            edited &&
-            !before?.get(a.id)?.some((b) => b.input.trim()) &&
-            !!scope[0].groups.get(a.id)?.some((b) => b.input.trim()),
-          shared: isShared,
-        });
+      sections.get(a.group)!.push({
+        a,
+        marks,
+        tags,
+      });
     }
     return sections;
   }, [
@@ -201,7 +206,7 @@ export function BindingBrowser({
         >
           Cleared
         </button>
-        {reported && (
+        {(reported || rigDevices) && (
           <button
             aria-pressed={changed}
             onClick={() => {
@@ -209,7 +214,7 @@ export function BindingBrowser({
               if (!changed) setMapped(false);
             }}
           >
-            Changed
+            Discrepancies
           </button>
         )}
         <button onClick={() => setClosed(new Set(categories.keys()))}>
@@ -229,8 +234,12 @@ export function BindingBrowser({
               {closed.has(group) ? "▸" : "▾"} {group} <span>{rows.length}</span>
             </button>
             {!closed.has(group) &&
-              rows.map(({ a, marks, edited, added, shared: isShared }) => (
-                <div className="action-row" key={a.id}>
+              rows.map(({ a, marks, tags }) => (
+                <div
+                  className="action-row"
+                  data-conflict={tags.has("Conflict") || undefined}
+                  key={a.id}
+                >
                   <div>
                     {current ? (
                       <button
@@ -242,12 +251,7 @@ export function BindingBrowser({
                     ) : (
                       <strong>{a.label}</strong>
                     )}
-                    {edited && (
-                      <span className="status-chip">
-                        {added ? "New" : "Changed"}
-                      </span>
-                    )}
-                    {isShared && <span className="status-chip">Shared</span>}
+                    <SignalBadges tags={tags} />
                     <small>{a.id}</small>
                   </div>
                   <div className="input-marks">

@@ -218,40 +218,59 @@ export function inputName(input: string) {
   return input.trim() ? input.replace(/\bbutton(\d+)\b/g, "B$1") : "Unbound";
 }
 
-// Use the classic editor's game contexts and activation buckets on each reported device.
-export function conflictingActions(
+// The game deliberately shares some action pairs in its factory layout.
+const factoryPairs = new Set<string>();
+const pairKey = (a: string, b: string) => [a, b].sort().join("|");
+const defaultsByInput = new Map<string, string[]>();
+for (const a of actions.values())
+  for (const b of a.data?.d ?? []) {
+    if (!b.input.trim()) continue;
+    const key =
+      (b.slot === "mo" ? "kb" : b.slot) + ":" + normalizeCombo(b.input);
+    const others = defaultsByInput.get(key) ?? [];
+    for (const other of others)
+      if (other !== a.id) factoryPairs.add(pairKey(other, a.id));
+    others.push(a.id);
+    defaultsByInput.set(key, others);
+  }
+
+export function conflictInputs(
   groups: Map<string, Binding[]>,
   custom: Set<string>,
 ) {
-  const byInput = new Map<string, Binding[]>();
-  const conflicts = new Set<string>();
-  for (const rows of groups.values())
+  const users = new Map<string, Binding[]>(),
+    result = new Map<string, Set<string>>();
+  for (const [id, rows] of groups)
     for (const b of rows) {
-      if (!b.input.trim()) continue;
-      const input = normalizeCombo(b.input);
-      const previous = byInput.get(input) ?? [];
+      const key = normalizeCombo(b.input);
+      if (!key || actions.get(id)?.data?.hidden) continue;
+      const previous = users.get(key) ?? [];
       for (const other of previous) {
+        const otherId = actionId(other);
         if (
           b.action === other.action ||
-          (!custom.has(actionId(b)) && !custom.has(actionId(other)))
+          factoryPairs.has(pairKey(id, otherId)) ||
+          (!custom.has(id) && !custom.has(otherId))
         )
           continue;
         if (
           !contextsOverlap(contextOf(b.actionmap), contextOf(other.actionmap))
         )
           continue;
-        const activation = (row: Binding) =>
-          modeBucket(row.activation_mode || actionFor(row).data?.mode);
+        const mode = (r: Binding) =>
+          modeBucket(r.activation_mode || actionFor(r).data?.mode);
         if (
-          activation(b) === activation(other) &&
-          Number(b.multi_tap || 1) === Number(other.multi_tap || 1)
-        ) {
-          conflicts.add(actionId(b));
-          conflicts.add(actionId(other));
-        }
+          mode(b) !== mode(other) ||
+          Number(b.multi_tap || 1) !== Number(other.multi_tap || 1)
+        )
+          continue;
+        const found = result.get(key) ?? new Set<string>();
+        found.add(id);
+        found.add(otherId);
+        result.set(key, found);
       }
       previous.push(b);
-      byInput.set(input, previous);
+      users.set(key, previous);
     }
-  return conflicts;
+  return result;
 }

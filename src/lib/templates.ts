@@ -344,7 +344,8 @@ export function calloutView(t: Pick<DeviceTemplate, 'views' | 'image' | 'aspect'
   return c.view && vs.some((v) => v.id === c.view) ? c.view : vs[0].id;
 }
 /** a single-picture template showing one view of `t` (that view's picture, shape and callouts only), for rendering / editing */
-export function viewTemplate(t: DeviceTemplate, viewId: string): DeviceTemplate {
+export type TemplatePicture = Pick<DeviceTemplate, "id" | "name" | "image" | "aspect" | "views" | "builtin" | "callouts">;
+export function viewTemplate<T extends TemplatePicture>(t: T, viewId: string): T {
   if (!t.views?.length) return t;
   const v = t.views.find((x) => x.id === viewId) ?? t.views[0];
   return { ...t, image: v.image, aspect: v.width / v.height, callouts: t.callouts.filter((c) => calloutView(t, c) === v.id) };

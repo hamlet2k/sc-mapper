@@ -41,18 +41,58 @@ export async function checkRigWorkspace(page, client, owner) {
     ],
     '<flight_move_pitch invert="1"/><future_motion untouched="yes"><custom/></future_motion>',
   );
-  const kb = device("Test keyboard", 1001, null, [b("player", "jump", "n")]);
+  const kb = device("Test keyboard", 1001, null, [
+    b("player", "jump", "n"),
+    b("player", "leanleft", "rctrl+f10"),
+    b("player", "leanright", "rctrl+f10"),
+    b("player", "reloadSecondary", "f10"),
+    b("player", "reload", "rctrl+f10"),
+    b("player", "prone", "rctrl+f10"),
+  ]);
+  const mouse = device("Test mouse", 1002, null, [
+    b("player", "leanleft", "lalt+mouse4"),
+    b("player", "leanright", "lalt+mouse4"),
+  ]);
   const gamepad = device(
     "Test gamepad",
     1003,
     { id: "builtin-gamepad-xbox", name: "Gamepad" },
-    [b("default", "ui_up", "x")],
+    [
+      b("default", "ui_up", "x"),
+      b("player", "leanleft", "shoulderl+a"),
+      b("player", "leanright", "shoulderl+a"),
+    ],
   );
   const keyboardMap = "player";
   const inserted = await client
     .from("mapper_devices")
-    .insert([stick, kb, gamepad]);
+    .insert([stick, kb, mouse, gamepad]);
   assert.ifError(inserted.error);
+  // Exercise the additive desktop report against older and migrated test databases.
+  // Only augment this disposable keyboard row in the read response.
+  const deviceReads = "**/rest/v1/mapper_devices?*";
+  const observeKeyboard = async (route) => {
+    const request = route.request();
+    if (
+      request.method() !== "GET" ||
+      new URL(request.url()).searchParams.get("select") !== "*"
+    )
+      return route.fallback();
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const rows = await response.json();
+    if (!Array.isArray(rows)) return route.fulfill({ response });
+    for (const row of rows)
+      if (row.device_key === kb.device_key)
+        row.input_report = {
+          local: [],
+          game: [
+            { input: "f11", actions: ["player/leanleft"], cleared: false },
+          ],
+        };
+    return route.fulfill({ response, json: rows });
+  };
+  await page.route(deviceReads, observeKeyboard);
   const button = (name) => page.getByRole("button", { name, exact: true });
   await button("Refresh").click();
   await page.getByLabel("Computer", { exact: true }).selectOption(rig.id);
@@ -155,6 +195,43 @@ export async function checkRigWorkspace(page, client, owner) {
   assert.doesNotMatch(pending.optionsXml, /flight_move_pitch/);
   assert.deepEqual(pending.bindings, stick.mapping.bindings);
   await button("Test keyboard").click();
+  const layers = page.getByRole("group", { name: "Modifier layer" });
+  await button("Discrepancies").click();
+  const observed = page.locator('[data-key="f11"]');
+  assert.equal(await observed.getAttribute("data-game"), "true");
+  assert.equal(await observed.getAttribute("data-dim"), null);
+  await observed.click();
+  await page.getByText("Changed in game", { exact: true }).waitFor();
+  await button("Discrepancies").click();
+  await page.unroute(deviceReads, observeKeyboard);
+  const f10 = page.locator('[data-key="f10"]');
+  assert.ok(Number(await f10.getAttribute("data-count")) >= 1);
+  assert.equal(await f10.getAttribute("data-conflict"), null);
+  await page.keyboard.down("ControlRight");
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-key="f10"]')?.getAttribute("data-combo") ===
+      "rctrl+f10",
+  );
+  assert.equal(await f10.getAttribute("data-heat"), "3");
+  assert.equal(await f10.getAttribute("data-conflict"), "true");
+  await page.keyboard.up("ControlRight");
+  await layers.locator('[data-layer="rctrl"]').click();
+  await button("Conflicts").click();
+  assert.equal(
+    await page.locator('[data-key="f1"]').getAttribute("data-dim"),
+    "true",
+  );
+  await f10.click();
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".control-inspector .bound-card").length === 4,
+  );
+  assert.equal(await page.locator(".control-inspector .bound-card").count(), 4);
+  if (process.env.SC_WORKSPACE_SHOTS)
+    await page.screenshot({
+      path: process.env.SC_WORKSPACE_SHOTS + "/keyboard-conflict.png",
+    });
   await button("Binding list").click();
   await page.getByLabel("Find a binding").fill(keyboardMap + "/jump");
   await page.locator(".action-name").first().click();
@@ -166,10 +243,58 @@ export async function checkRigWorkspace(page, client, owner) {
     .getByText("Pending sync with this computer.", { exact: true })
     .waitFor();
   assert.deepEqual(
-    (await read(kb)).bindings.map((b) => b.input),
+    (await read(kb)).bindings
+      .filter((b) => b.action === "jump")
+      .map((b) => b.input),
     ["space"],
   );
+  await button("Test mouse").click();
+  await layers.locator('[data-layer="lalt"]').click();
+  await button("Conflicts").click();
+  const side = page.locator('[data-callout="mouse4"]');
+  assert.equal(await side.getAttribute("data-tone"), "conflict");
+  assert.equal(
+    await page.locator('[data-callout="mouse5"]').getAttribute("data-dim"),
+    "1",
+  );
+  await side.getByRole("button").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".control-inspector .bound-card").length === 2,
+  );
+  assert.equal(await page.locator(".control-inspector .bound-card").count(), 2);
+  await page
+    .locator(".diagram-scroll img")
+    .first()
+    .evaluate((img) => img.decode());
+  if (process.env.SC_WORKSPACE_SHOTS)
+    await page.screenshot({
+      path: process.env.SC_WORKSPACE_SHOTS + "/mouse-conflict.png",
+    });
+  await layers.locator('[data-layer="none"]').click();
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".control-inspector .bound-card").length === 0,
+  );
+  assert.equal(await page.locator(".control-inspector .bound-card").count(), 0);
   await button("Test gamepad").click();
+  await layers.locator('[data-layer="shoulderl"]').click();
+  await button("Conflicts").click();
+  const face = page.locator('[data-callout="a"]');
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector('[data-callout="a"]')
+        ?.getAttribute("data-tone") === "conflict",
+  );
+  await face.getByRole("button").click();
+  await page
+    .locator(".control-inspector .bound-card")
+    .filter({ hasText: "player/leanleft" })
+    .first()
+    .waitFor();
+  await button("Conflicts").click();
+
   await button("Binding list").click();
   await page.getByLabel("Find a binding").fill("default/ui_up");
   await page.locator(".action-name").first().click();
@@ -179,7 +304,9 @@ export async function checkRigWorkspace(page, client, owner) {
     .getByText("Pending sync with this computer.", { exact: true })
     .waitFor();
   assert.deepEqual(
-    (await read(gamepad)).bindings.map((b) => b.input),
+    (await read(gamepad)).bindings
+      .filter((b) => b.action === "ui_up")
+      .map((b) => b.input),
     ["dpad_up", "thumbr_up"],
   );
   await button("All bindings").click();

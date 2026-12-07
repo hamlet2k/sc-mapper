@@ -9,7 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import { Ico } from "../components/icons";
-import { splitCombo } from "../lib/templates";
+import { normalizeCombo } from "../lib/inputs";
+import { deviceSignals, parts, type Signal } from "./controlSignals";
+import { SignalBadges } from "./ControlToolbar";
 import { cloud } from "./client";
 import { download, saveItem } from "./library";
 import {
@@ -207,28 +209,51 @@ export function DeviceEditor({
       working(false);
     }
   }
-  const boundHere = [
-    ...new Map(
-      active
-        .filter((b) => control && splitCombo(b.input).main === control)
-        .map((b) => {
-          const a = actionFor(b);
-          return [a.id, a];
-        }),
-    ).values(),
-  ];
-  function focus(name: string, positions: typeof callout.positions) {
-    setCallout({ name, positions });
-    setControl(positions[0]?.input ?? "");
-    select(null);
-    pick(false);
-    if (name && window.matchMedia("(max-width: 820px)").matches)
-      requestAnimationFrame(() =>
-        document
-          .querySelector(".control-inspector")
-          ?.scrollIntoView({ block: "start" }),
-      );
+  const signals = useMemo(
+    () => deviceSignals(m, reported, d?.inputReport, peers),
+    [m, reported, d?.inputReport, peers],
+  );
+  const atControl = (input: string) =>
+    !!control &&
+    (m.device.jsSlot >= 1001
+      ? normalizeCombo(input) === normalizeCombo(control)
+      : parts(input).main === control);
+  const boundHere = new Map<
+    string,
+    { action: ReturnType<typeof actionFor>; tags: Set<Signal> }
+  >();
+  for (const binding of active.filter((b) => atControl(b.input))) {
+    const action = actionFor(binding);
+    const row = boundHere.get(action.id) ?? { action, tags: new Set<Signal>() };
+    for (const tag of signals.inputs
+      .get(normalizeCombo(binding.input))
+      ?.actionTags.get(action.id) ?? [])
+      row.tags.add(tag);
+    boundHere.set(action.id, row);
   }
+  const keyboardActions = signals.keyboardMouse.get(
+    normalizeCombo(control || ""),
+  );
+  const gameChanges = new Set(
+    d?.inputReport?.game
+      .filter((change) => atControl(change.input))
+      .flatMap((change) => change.actions),
+  );
+  const focus = useCallback(
+    (name: string, positions: typeof callout.positions) => {
+      setCallout({ name, positions });
+      setControl(positions[0]?.input ?? "");
+      select(null);
+      pick(false);
+      if (name && window.matchMedia("(max-width: 820px)").matches)
+        requestAnimationFrame(() =>
+          document
+            .querySelector(".control-inspector")
+            ?.scrollIntoView({ block: "start" }),
+        );
+    },
+    [],
+  );
   const pickerButton = (
     <button
       className="add-binding"
@@ -505,12 +530,14 @@ export function DeviceEditor({
                   <Diagram
                     owner={owner}
                     mapping={m}
-                    reported={reported}
+                    signals={signals}
+                    gameReportAvailable={!!d?.inputReport}
                     choose={focus}
                   />
                 </Suspense>
               ) : (
                 <BindingBrowser
+                  currentSignals={signals}
                   devices={devices}
                   current={m}
                   reported={reported}
@@ -555,19 +582,21 @@ export function DeviceEditor({
                   close={() => select(null)}
                 />
               ) : (
-                boundHere.map((a) => (
+                [...boundHere.values()].map(({ action: a, tags }) => (
                   <button
                     className="bound-card"
                     key={a.id}
                     onClick={() => select(a)}
                   >
                     <small className="eyebrow">{a.group}</small>
-                    <strong>{a.label}</strong>
+                    <strong>
+                      {a.label} <SignalBadges tags={tags} />
+                    </strong>
                     <small>{a.id}</small>
                   </button>
                 ))
               )}
-              {!selected && !boundHere.length && (
+              {!selected && !boundHere.size && !keyboardActions?.size && (
                 <p>
                   {control
                     ? "No actions bound to " + inputName(control) + "."
@@ -575,6 +604,29 @@ export function DeviceEditor({
                       ? "Select a control on the picture to see and change its bindings."
                       : "Select an action to see and change its bindings."}
                 </p>
+              )}
+              {!selected && !!keyboardActions?.size && (
+                <div className="other-inputs">
+                  <small>Assigned on Keyboard</small>
+                  {[...keyboardActions].map(([id, label]) => (
+                    <small key={id}>
+                      {label}{" "}
+                      <SignalBadges
+                        tags={signals.inputs
+                          .get(normalizeCombo(control || ""))
+                          ?.actionTags.get(id)}
+                      />
+                    </small>
+                  ))}
+                </div>
+              )}
+              {!selected && gameChanges.size > 0 && (
+                <div className="other-inputs">
+                  <small>Changed in game</small>
+                  {[...gameChanges].map((id) => (
+                    <small key={id}>{actions.get(id)?.label ?? id}</small>
+                  ))}
+                </div>
               )}
               {otherInputs.length > 0 && (
                 <div className="other-inputs">
@@ -606,6 +658,7 @@ export function DeviceEditor({
                 </button>
               </div>
               <BindingBrowser
+                currentSignals={signals}
                 picking
                 devices={pickerDevices}
                 current={m}

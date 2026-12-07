@@ -3,7 +3,12 @@ import type { FeedIndex } from "../lib/templateFeed";
 import { createPortal } from "react-dom";
 import { Ico } from "../components/icons";
 import { cloud } from "./client";
-import { checkedMapping, type CloudDevice, type Rig } from "./mapping";
+import {
+  checkedMapping,
+  unpackDevice,
+  type CloudDevice,
+  type Rig,
+} from "./mapping";
 import { DeviceEditor } from "./DeviceEditor";
 import { BindingBrowser } from "./BindingBrowser";
 import { deviceLabel, catalogVersion, slotKind } from "./deviceWorkspace";
@@ -69,9 +74,7 @@ export function Rigs({
       for (let offset = 0; live; offset += 25) {
         const r = await cloud
           .from("mapper_devices")
-          .select(
-            "rig_id, device_key, revision, mapping, content_hash, pending, base_hash",
-          )
+          .select("*")
           .eq("owner_id", owner)
           .eq("rig_id", id)
           .order("device_key")
@@ -84,9 +87,9 @@ export function Rigs({
         }
         for (const row of r.data as CloudDevice[]) {
           try {
-            checkedMapping(row.mapping);
+            const device = unpackDevice(row);
             if (row.pending) checkedMapping(row.pending);
-            list.push(row);
+            list.push(device);
           } catch {
             invalid++;
           }
@@ -157,8 +160,12 @@ export function Rigs({
     const { device } = x.mapping;
     const kind = slotKind(device.jsSlot);
     const photo =
-      pictures[device.template?.id || ""] ||
-      (kind === "gp" ? pictures["builtin-gamepad"] : "");
+      kind === "kb"
+        ? "/device-photos/keyboard-holo.svg"
+        : kind === "mo"
+          ? "/device-photos/mouse-holo-main.webp"
+          : pictures[device.template?.id || ""] ||
+            (kind === "gp" ? pictures["builtin-gamepad"] : "");
     return (
       <span className="device-icon">
         {photo ? (
@@ -253,7 +260,25 @@ export function Rigs({
                     >
                       {deviceIcon(x)}
                       <span>{x.mapping.device.name}</span>
-                      {x.pending && <i aria-label="Pending sync" />}
+                      {(x.pending || !!x.inputReport?.local.length) && (
+                        <i
+                          className="device-local"
+                          role="img"
+                          aria-label={
+                            x.pending ? "Pending sync" : "New desktop edits"
+                          }
+                          title={
+                            x.pending ? "Pending sync" : "New desktop edits"
+                          }
+                        />
+                      )}
+                      {!!x.inputReport?.game.length && (
+                        <i
+                          role="img"
+                          aria-label="Changed in game"
+                          title="Changed in game"
+                        />
+                      )}
                     </button>
                   ))}
                 </div>
@@ -338,6 +363,7 @@ export function Rigs({
             ))}
           </div>
           <BindingBrowser
+            rigDevices={devices}
             devices={devices
               .filter((v) => !deviceFilter || v.device_key === deviceFilter)
               .map((v) => v.pending ?? v.mapping)}
