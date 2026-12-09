@@ -61,16 +61,16 @@ https://github.com/tailwindlabs/tailwindcss
 - File: the ONNX export distributed by [rembg](https://github.com/danielgatis/rembg) (MIT, Copyright (c) 2020 Daniel Gatis),
   `releases/download/v0.0.0/u2netp.onnx`, unmodified, sha256 `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8`.
   Details in [`public/models/NOTICE.txt`](public/models/NOTICE.txt).
-- It is served from this site and downloaded by the browser only when *Remove background* is used. Pictures are
-  processed locally and never uploaded.
+- The browser fetches the model from this site when *Remove background* is used and processes the picture locally.
+  Saving a template to the optional account Library can upload its artwork separately.
 
 ## Star Citizen game data
 
 The default bindings, action names, categories and labels come from Star Citizen's own game files
 (`Data/Libs/Config/defaultProfile.xml`, `Data/Localization/english/global.ini`, `build_manifest.json`), as mirrored in the
 community repository [x3nnnonn/StarCitizenDiff](https://github.com/x3nnnonn/StarCitizenDiff) (pinned commit `908b76a`).
-`scripts/ensure-data.mjs` downloads them at build time and turns them into `src/data/defaults.json`, which is bundled
-into the app. The raw files and the generated JSON are not committed to this repository.
+`scripts/ensure-data.mjs` builds `src/data/defaults.json` from the committed game-data snapshot. If that snapshot
+is unavailable, the script uses the pinned mirror. The generated defaults are bundled into the web app.
 
 This data is the property of Cloud Imperium Rights LLC / Cloud Imperium Games and is used here for a non-commercial
 fan tool. It is not covered by this repository's MIT License. The StarCitizenDiff repository declares no licence of its own.

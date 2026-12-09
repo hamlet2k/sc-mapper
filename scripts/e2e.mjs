@@ -73,7 +73,7 @@ const templateValue = (picker) => picker.getAttribute('data-value');
     await lp.goto(landingUrl, { waitUntil: 'networkidle' });
     check(await lp.getByRole('heading', { name: 'Star Citizen keybinds for Windows', exact: true }).isVisible(), 'landing introduces SC Mapper for Windows');
     const download = lp.getByTestId('download-windows');
-    check(await download.isVisible() && await download.getAttribute('href') === 'https://github.com/hamlet2k/sc-mapper-releases/releases/latest/download/SC-Mapper-setup.exe', 'Download for Windows points at the latest SC-Mapper-setup.exe asset');
+    check(await download.isVisible() && await download.getAttribute('href') === 'https://github.com/hamlet2k/sc-mapper/releases/latest/download/SC-Mapper-setup.exe', 'Download for Windows points at the latest SC-Mapper-setup.exe asset');
     check(await lp.getByTestId('kofi-link').getAttribute('href') === 'https://ko-fi.com/hamlet2k', 'Ko-fi link is present');
     check(await lp.getByTestId('header-download').getAttribute('href') === await download.getAttribute('href'), 'the header and hero lead to the Windows installer');
     check(await lp.getByTestId('open-web-version').getAttribute('href') === '/app', 'the exported-profile section opens the web editor');

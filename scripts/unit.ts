@@ -4441,7 +4441,7 @@ t('multi-view page layout: column width, minimum, grow, and nothing above the ca
 {
   const site = await import('../src/lib/site');
   await t('site: desktop download URL is a single latest-asset constant', () => {
-    assert.equal(site.DESKTOP_DOWNLOAD_URL, 'https://github.com/hamlet2k/sc-mapper-releases/releases/latest/download/SC-Mapper-setup.exe');
+    assert.equal(site.DESKTOP_DOWNLOAD_URL, 'https://github.com/hamlet2k/sc-mapper/releases/latest/download/SC-Mapper-setup.exe');
     assert.equal(site.KOFI_URL, 'https://ko-fi.com/hamlet2k');
     assert.equal(site.APP_PATH, '/app');
   });
