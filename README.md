@@ -1,6 +1,6 @@
 <div align="center">
 
-# SC Keymap
+# SC Mapper
 
 **Browse, search, edit and export your Star Citizen keybindings, with a picture of your own HOTAS.**
 
@@ -12,7 +12,7 @@
 
 </div>
 
-SC Keymap runs its keybinding tools in your browser. It ships with the game's own default bindings, lays your exported keybinds on top,
+The browser editor runs its keybinding tools in your browser. It ships with the game's own default bindings, lays your exported keybinds on top,
 lets you rebind anything by pressing it on your keyboard, mouse, gamepad or joystick, and exports a file that Star Citizen
 loads. The browser editor opens and edits files locally. The optional account Library and feedback features send the data described below.
 
@@ -28,7 +28,7 @@ contains the website, browser editor, and web Library. The Windows app is develo
 After the desktop workflow is finalized, the browser editor is intended to follow the same Devices, Layouts, Mappings,
 and Review flow. In the browser, you’ll choose a saved copy of `actionmaps.xml` for a computer in your account or import
 the file manually. When you finish reviewing changes, you’ll download an export file and load it in Star Citizen.
-This describes the planned workflow. The browser currently offers the editor and Library features documented below.
+The web Library will also support sharing layouts and mappings. The sections below describe the browser features available today.
 
 ![Devices view: a VKB Gladiator photo template with a callout per control and the actions bound to it](docs/images/devices-view.webp)
 
@@ -140,7 +140,7 @@ as versioned JSON at [`/templates/index.json`](https://sc-mapper.vercel.app/temp
    Control Profiles → Save Control Settings*. The file lands in
    `<game folder>\LIVE\user\client\0\Controls\Mappings\layout_<name>_exported.xml`. You can also use your live
    `…\LIVE\user\client\0\Profiles\default\actionmaps.xml`.
-2. **Import it.** Open [sc-mapper.vercel.app](https://sc-mapper.vercel.app) and drop the file onto the page (or use
+2. **Import it.** Open the [browser editor](https://sc-mapper.vercel.app/app) and drop the file onto the page (or use
    *Import* in the profile panel).
 3. **Check your devices.** Open *Game slots & controllers* to confirm which controller is js1, js2… and which template it
    uses. Press a button on each controller so the browser shows it.
@@ -197,7 +197,7 @@ When delivery is configured, the app also has a **Feedback** button (Ctrl/Cmd+Sh
 
 ## Support
 
-SC Keymap is free. If it saves you an evening of rebinding, you can
+SC Mapper is free. If it saves you an evening of rebinding, you can
 [buy me a coffee on Ko-fi](https://ko-fi.com/hamlet2k).
 
 [![Support on Ko-fi](https://img.shields.io/badge/Support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white&style=for-the-badge)](https://ko-fi.com/hamlet2k)
@@ -217,6 +217,6 @@ Details and attributions: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Disclaimer
 
-SC Keymap is an unofficial fan project. It is not affiliated with, endorsed by or sponsored by Cloud Imperium Games or
+SC Mapper is an unofficial fan project. It is not affiliated with, endorsed by or sponsored by Cloud Imperium Games or
 Roberts Space Industries. Star Citizen®, Roberts Space Industries® and Cloud Imperium® are trademarks of Cloud Imperium
 Rights LLC. Hardware and product names are trademarks of their respective owners and are used only to identify the devices.
