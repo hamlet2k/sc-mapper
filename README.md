@@ -14,11 +14,21 @@
 
 SC Keymap runs its keybinding tools in your browser. It ships with the game's own default bindings, lays your exported keybinds on top,
 lets you rebind anything by pressing it on your keyboard, mouse, gamepad or joystick, and exports a file that Star Citizen
-loads. Your keybinding files are never uploaded. Optional in-app feedback sends only the report you submit, its browser context and an optional screenshot.
+loads. The browser editor opens and edits files locally. The optional account Library and feedback features send the data described below.
 
-The [Windows desktop app](https://github.com/hamlet2k/sc-mapper-releases/releases/latest) is the recommended way to use SC Mapper;
+The [Windows desktop app](https://github.com/hamlet2k/sc-mapper/releases/latest) is the recommended way to use SC Mapper;
 this site's home page links to the installer. The original browser tool remains at
-[sc-mapper.vercel.app/app](https://sc-mapper.vercel.app/app) and keeps any mappings already saved in your browser.
+[sc-mapper.vercel.app/app](https://sc-mapper.vercel.app/app) and keeps any mappings already saved in your browser. This repository
+contains the website, browser editor, and web Library. The Windows app is developed in a separate private repository.
+
+![SC Mapper home page with the Windows download and browser editor links](docs/images/desktop-download.png)
+
+## Planned browser workflow
+
+After the desktop workflow is finalized, the browser editor is intended to follow the same Devices, Layouts, Mappings,
+and Review flow. In the browser, you’ll choose a saved copy of `actionmaps.xml` for a computer in your account or import
+the file manually. When you finish reviewing changes, you’ll download an export file and load it in Star Citizen.
+This describes the planned workflow. The browser currently offers the editor and Library features documented below.
 
 ![Devices view: a VKB Gladiator photo template with a callout per control and the actions bound to it](docs/images/devices-view.webp)
 
@@ -53,7 +63,7 @@ this site's home page links to the installer. The original browser tool remains 
   show several photos of one device (e.g. the panel and each grip).
 - **Template editor**: *Customize a copy* of any template or start a new one. Upload a photo or render of your device,
   place callouts by clicking or with **Press to place** (press each control), group them, and add up to 12 pages.
-  Uploaded pictures can have their background removed in the browser (U²-Net, nothing uploaded) and be framed like
+  Remove photo backgrounds in the browser with U²-Net and frame the images like
   the built-in photos.
 - Templates **export and import as JSON** with the picture embedded, so you can share them.
 - **Share controller**: one `.sckeymap.json` file per device with its template (custom ones with their photos), every
@@ -81,6 +91,19 @@ Dev and production builds copy these files into `data/raw/` and generate `src/da
 from the player action map leave the generated bindings unchanged. When `data/game/` is absent, the builder falls back
 to the pinned StarCitizenDiff mirror (`SC_DATA_REF` overrides its revision). `npm run data:fetch` explicitly downloads
 mirror data; `npm run data` regenerates from the committed source.
+
+## Data and privacy
+
+- **Browser editing and export.** The editor reads imported binding files and layout images on your device. It saves browser
+  profiles and templates in this browser and creates exports as downloads.
+- **Account Library.** Signing in uses Supabase Auth. Saving items to your Library sends the selected profiles, device assignments,
+  mappings, custom layouts, and any included photos to your account. The Library can also show mappings synced from a linked
+  Windows computer, including its saved bindings, curves, and device details.
+- **Community sharing.** Choosing **Publish copy** makes the selected item and any included artwork available in the community
+  Library. Review the item and photos before publishing.
+- **Feedback.** Submitting a report sends your message, app and browser details, an optional reply address, and a screenshot if
+  enabled. The report is emailed to the maintainer through Resend. Voice dictation uses your browser’s speech service, which
+  may process microphone audio remotely. See [feedback details](docs/feedback.md).
 
 ## Supported hardware
 
@@ -136,7 +159,7 @@ When the game later renumbers your devices, save a fresh export and drop it onto
 - Controllers are read through the browser's Gamepad API, so axis and hat numbering can differ from the game's DirectInput
   order on some devices. Check in game and use manual entry if needed.
 - Star Citizen reads up to 128 buttons per device; higher buttons can be captured but likely won't work in game.
-- Your profiles live in this browser's storage. To move to another browser, export from one and import in the other.
+- Browser profiles are stored locally. You can move them with an export or save a copy to your account Library.
 
 More detail: [docs/technical-notes.md](docs/technical-notes.md) (data source, file format, value ranges, known limitations).
 
@@ -174,18 +197,19 @@ When delivery is configured, the app also has a **Feedback** button (Ctrl/Cmd+Sh
 
 ## Support
 
-SC Keymap is free and has no ads or tracking. If it saves you an evening of rebinding, you can
+SC Keymap is free. If it saves you an evening of rebinding, you can
 [buy me a coffee on Ko-fi](https://ko-fi.com/hamlet2k).
 
 [![Support on Ko-fi](https://img.shields.io/badge/Support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white&style=for-the-badge)](https://ko-fi.com/hamlet2k)
 
 ## License
 
-The source code is released under the [MIT License](LICENSE), © 2026 hamlet2k.
+The web project’s original source code is released under the [MIT License](LICENSE), © 2026 hamlet2k.
+Windows installers are distributed separately from this web source.
 
 Not covered by that license:
 - **Product photos** in `public/device-photos/` belong to their respective manufacturers.
-- **Star Citizen game data** (default bindings and labels, downloaded at build time) belongs to Cloud Imperium Games.
+- **Star Citizen game data** (default bindings and labels) belongs to Cloud Imperium Games.
 - **Third-party software and models** (ONNX Runtime Web, the U²-Net-p background-removal model, React and others) keep
   their own licenses.
 

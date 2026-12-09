@@ -1,5 +1,5 @@
 /** Public links and the web-tool path. Change DESKTOP_DOWNLOAD_URL if the installer feed moves. */
-export const DESKTOP_DOWNLOAD_URL = 'https://github.com/hamlet2k/sc-mapper-releases/releases/latest/download/SC-Mapper-setup.exe';
+export const DESKTOP_DOWNLOAD_URL = 'https://github.com/hamlet2k/sc-mapper/releases/latest/download/SC-Mapper-setup.exe';
 export const KOFI_URL = 'https://ko-fi.com/hamlet2k';
 export const REPO_URL = 'https://github.com/hamlet2k/sc-mapper';
 export const FEEDBACK_URL = 'https://github.com/hamlet2k/sc-mapper/issues/new';
