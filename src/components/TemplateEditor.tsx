@@ -15,6 +15,8 @@ import { canSubmitTemplate } from '../lib/submitTemplate';
 import { exportTemplateFile } from '../lib/templateDownload';
 
 interface Props {
+  remote?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
   initial: DeviceTemplate;
   describe: (l: readonly PadLike[]) => PadInfo[];
   /** the device picked in the Devices view (for "link to this device", press-to-place and live highlight) */
@@ -61,8 +63,9 @@ function usePadInventory(pad?: PadInfo) {
 }
 
 /** create / edit a device template: image, callouts (click or press to place, drag anchor and label), device link, export */
-export function TemplateEditor({ initial, describe, device, slotInstance, entriesFor, renderLabel, onSave, onCancel, onDelete, notify }: Props) {
+export function TemplateEditor({ remote = false, onDirtyChange, initial, describe, device, slotInstance, entriesFor, renderLabel, onSave, onCancel, onDelete, notify }: Props) {
   const [t, setT] = useState<DeviceTemplate>(initial);
+  useEffect(() => { onDirtyChange?.(t !== initial); }, [t, initial, onDirtyChange]);
   const histRef = useRef<DeviceTemplate[]>([]);
   const [histLen, setHistLen] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
@@ -153,7 +156,7 @@ export function TemplateEditor({ initial, describe, device, slotInstance, entrie
     const n = cur.callouts.length;
     addCallout(kind, inputs, { x: 0.42 + (n % 5) * 0.04, y: 0.42 + (Math.floor(n / 5) % 5) * 0.04 });
   }, [device.pad, slotInstance, pressTarget, notify, addCallout]); // eslint-disable-line react-hooks/exhaustive-deps
-  usePadHits(pressPlace || !!pressTarget, describe, onHit);
+  usePadHits(!remote && (pressPlace || !!pressTarget), describe, onHit);
 
   /** store a picture on the shown page (pages: canvas widened for the label columns, as the built-ins; classic single picture:
    * the canvas takes its shape, outlines are dropped). A prepared picture (formatted / cut-out, i.e. trimmed to the product)
@@ -270,12 +273,12 @@ export function TemplateEditor({ initial, describe, device, slotInstance, entrie
         <select value={placeKind} onChange={(e) => setPlaceKind(e.target.value as CalloutKind)} aria-label="New callout type" className={field}>
           {CALLOUT_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
         </select>
-        <button type="button" onClick={() => { setPressPlace((v) => !v); setPressTarget(null); }} aria-pressed={pressPlace} data-testid="tpl-press"
+        {!remote && <button type="button" onClick={() => { setPressPlace((v) => !v); setPressTarget(null); }} aria-pressed={pressPlace} data-testid="tpl-press"
           className={`rounded border px-2 py-1 ${pressPlace ? 'border-mod bg-mod/15 text-mod' : 'border-edge text-slate-300 hover:border-hud/60'}`}>
           <Ico name="target" /> {pressPlace ? `Listening on ${slotInstance.slot.toUpperCase()}${slotInstance.instance}: press controls to add them (Esc stops)` : 'Press to place'}
-        </button>
+        </button>}
         <span className="text-slate-500">Drag an anchor dot onto the control and the label where it should go · Delete removes · Ctrl+Z undoes</span>
-        {!device.pad && <span className="text-mod">Connect the device for press-to-place and live highlight.</span>}
+        {!remote && !device.pad && <span className="text-mod">Connect the device for press-to-place and live highlight.</span>}
       </div>
       <div className="flex min-h-0 flex-1">
         <div data-testid="tpl-canvas-pane" className="min-w-0 flex-1 overflow-auto p-4 scrollbar-thin">
@@ -333,7 +336,7 @@ export function TemplateEditor({ initial, describe, device, slotInstance, entrie
             }}
             onCanvasClick={clickPlace ? (p) => addCallout(placeKind, inputsForKind(placeKind, [], tRef.current.slot, usedInputs(tRef.current)), p) : undefined}
             renderLabel={renderLabel ?? ((c, s) => <CalloutBody c={c} s={s} entriesFor={entriesFor} live={live} />)} />
-          {!t.callouts.length && <p className="mt-2 text-xs text-slate-500">No callouts yet: click on the picture, or use “Press to place” and press each control of your device.</p>}
+          {!t.callouts.length && <p className="mt-2 text-xs text-slate-500">{remote ? 'Click the picture to add a control.' : 'No callouts yet: click on the picture, or use “Press to place” and press each control of your device.'}</p>}
         </div>
         <aside className="w-80 shrink-0 space-y-3 overflow-y-auto border-l border-edge bg-panel/60 p-3 text-xs scrollbar-thin">
           {incomplete.length > 0 && <div data-testid="tpl-unassigned-summary" className="flex items-center gap-2 rounded border border-mod/30 bg-mod/5 p-2 text-[11px] text-mod">

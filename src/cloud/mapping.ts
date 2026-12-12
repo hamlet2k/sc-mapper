@@ -21,7 +21,37 @@ export type Mapping = {
   optionsXml: string;
 };
 export type Rig = { id: string; name: string; last_seen: string };
+export type InputNotice = {
+  input: string;
+  actions: string[];
+  cleared: boolean;
+};
+export type InputReport = { local: InputNotice[]; game: InputNotice[] };
+// Reports stay on the linked rig. Downloads, proposals, and community copies carry only the mapping.
+export function unpackDevice(row: CloudDevice): CloudDevice {
+  const inputReport = row.input_report as Partial<InputReport> | null;
+  const valid = (rows: unknown): rows is InputNotice[] =>
+    Array.isArray(rows) &&
+    rows.every(
+      (n) =>
+        n &&
+        typeof n.input === "string" &&
+        typeof n.cleared === "boolean" &&
+        Array.isArray(n.actions) &&
+        n.actions.every((a: unknown) => typeof a === "string"),
+    );
+  return {
+    ...row,
+    mapping: checkedMapping(row.mapping),
+    inputReport:
+      inputReport && valid(inputReport.local) && valid(inputReport.game)
+        ? { local: inputReport.local, game: inputReport.game }
+        : undefined,
+  };
+}
 export type CloudDevice = {
+  input_report?: unknown;
+  inputReport?: InputReport;
   rig_id: string;
   device_key: string;
   revision: number;

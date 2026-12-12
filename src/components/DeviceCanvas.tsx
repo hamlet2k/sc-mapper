@@ -3,7 +3,7 @@ import { isHatRest, snapshot } from '../lib/capture';
 import { getPads, type PadInfo } from '../lib/devices';
 import { firingRows, liveFirst } from '../lib/liveRows';
 import { chooseLayoutWidth, layoutCallouts, type LayoutBox } from '../lib/calloutLayout';
-import { BUILTIN_PHOTO_RE, calloutTitle, coveredInputs, imageSrc, inputRole, liveInputs, shortInput, splitCombo, unassignedCount, viewTemplate, type Callout, type DeviceTemplate, type Pt } from '../lib/templates';
+import { BUILTIN_PHOTO_RE, calloutTitle, coveredInputs, imageSrc, inputRole, liveInputs, shortInput, splitCombo, unassignedCount, viewTemplate, type Callout, type DeviceTemplate, type TemplatePicture, type Pt } from '../lib/templates';
 import type { Binding, Row } from '../lib/types';
 import { Ico } from './icons';
 
@@ -56,7 +56,7 @@ export function useLiveInputs(pad?: PadInfo): Live {
 /** inputActive: per input (same order as callout.inputs), for callouts with one outline per input */
 export interface CalloutState { tone: Tone; active: boolean; dim?: boolean; inputActive?: boolean[] }
 interface Props {
-  template: DeviceTemplate;
+  template: TemplatePicture;
   stateOf: (c: Callout) => CalloutState;
   renderLabel: (c: Callout, s: CalloutState) => ReactNode;
   selected?: string | null;
