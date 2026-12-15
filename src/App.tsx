@@ -899,7 +899,7 @@ export default function App() {
           </svg>
           <div className="shrink-0">
             <h1 className="glow-text shrink-0 whitespace-nowrap font-display text-lg font-bold uppercase leading-none tracking-[0.12em] text-hud2 sm:text-xl sm:tracking-[0.25em]" data-testid="app-title">SC Keymap</h1>
-            <a href="/" target="_blank" rel="noopener noreferrer" data-testid="windows-app-link" aria-label="SC Mapper for Windows (opens in a new tab)"
+            <a href="/" target="_blank" rel="noopener noreferrer" data-testid="windows-app-link" aria-label="Star Controls for Windows (opens in a new tab)"
               className="block w-fit rounded-sm text-xs leading-tight text-hud2 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-hud">Windows app ↗</a>
           </div>
           <span className="hidden min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500 sm:block" data-testid="app-subtitle" title={`Star Citizen binding console · ${versionLabel}`}>Star Citizen binding console · {versionLabel}</span>

@@ -6,10 +6,26 @@
       "**": false
     }
   },
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "sc-mapper.vercel.app" }],
+      "missing": [{ "type": "query", "key": "tab" }],
+      "destination": "https://starcontrols.app/",
+      "permanent": false
+    },
+    {
+      "source": "/index.html",
+      "has": [{ "type": "host", "value": "sc-mapper.vercel.app" }],
+      "missing": [{ "type": "query", "key": "tab" }],
+      "destination": "https://starcontrols.app/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/library", "destination": "/library/index.html" },
-    { "source": "/app", "destination": "/index.html" },
-    { "source": "/app/:path*", "destination": "/index.html" }
+    { "source": "/app", "destination": "/editor.html" },
+    { "source": "/app/:path*", "destination": "/editor.html" }
   ],
   "headers": [
     {

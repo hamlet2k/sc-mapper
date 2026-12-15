@@ -1,5 +1,3 @@
-/** Public links and the web-tool path. Change DESKTOP_DOWNLOAD_URL if the installer feed moves. */
-export const DESKTOP_DOWNLOAD_URL = 'https://github.com/hamlet2k/sc-mapper/releases/latest/download/SC-Mapper-setup.exe';
 export const KOFI_URL = 'https://ko-fi.com/hamlet2k';
 export const REPO_URL = 'https://github.com/hamlet2k/sc-mapper';
 export const FEEDBACK_URL = 'https://github.com/hamlet2k/sc-mapper/issues/new';
@@ -17,15 +15,12 @@ export function isAppPath(pathname: string): boolean {
 }
 
 /**
- * The web tool historically lived at `/` with no path routes. A query or hash on the site root
- * (for example `?tab=feedback`) still belongs to the tool, so send it to `/app` unchanged.
+ * Old editor bookmarks used a tab parameter or a hash route. Marketing parameters belong to the homepage.
  */
 export function shouldRedirectRootToApp(pathname: string, search: string, hash: string): boolean {
   if (isAppPath(pathname)) return false;
   if (pathname !== '/' && pathname !== '') return false;
-  const hasSearch = search !== '' && search !== '?';
-  const hasHash = hash !== '' && hash !== '#';
-  return hasSearch || hasHash;
+  return new URLSearchParams(search).has('tab') || hash.startsWith('#/');
 }
 
 export function appUrlFromRoot(search: string, hash: string): string {
@@ -70,11 +65,4 @@ export async function hasLocalTemplateDb(): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-/** If the current URL is the site root with a tool query or hash, rewrite it to `/app` in place. */
-export function redirectRootToAppIfNeeded(): boolean {
-  if (!shouldRedirectRootToApp(location.pathname, location.search, location.hash)) return false;
-  history.replaceState(null, '', appUrlFromRoot(location.search, location.hash));
-  return true;
 }

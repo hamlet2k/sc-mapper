@@ -1,15 +1,65 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SC Mapper for Windows · Star Citizen keybinds</title>
-    <meta name="description" content="Download SC Mapper for Windows to map your flight controls, keep bindings with each controller, and review changes saved by Star Citizen." />
-    <meta name="theme-color" content="#04070c" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080e17" />
+    <title>Star Controls · Star Citizen keybindings for Windows</title>
+    <meta name="description" content="Map your Star Citizen controls on Windows. Download Star Controls for Windows or open the legacy SC Mapper editor to work with local profiles." />
+    <link rel="canonical" href="https://starcontrols.app/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/portal.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <header>
+      <nav aria-label="Main">
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34" />Star<span>Controls</span></a>
+        <a href="https://github.com/hamlet2k/sc-mapper/releases/latest">Release notes <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/hamlet2k/sc-mapper" aria-label="Star Controls on GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 22v-3.5c-3.8 1.1-4-2-6-2.5m12 6v-4c0-1-.3-1.6-.8-2 3.3-.4 6.8-1.6 6.8-7 0-1.4-.5-2.6-1.4-3.5.2-.6.5-1.9-.1-3.5-1.5 0-3 1-3.9 1.6a14 14 0 0 0-7.2 0C7.5 3 6 2 4.5 2c-.6 1.6-.3 2.9-.1 3.5A5 5 0 0 0 3 9c0 5.4 3.5 6.6 6.8 7-.5.4-.8 1-.8 2"/></svg>
+        </a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="intro">
+          <p class="eyebrow">Star Citizen keybindings</p>
+          <h1>Map your<br /><span>flight controls.</span></h1>
+          <p class="summary">Assign actions to your buttons and axes, tune response curves, and review changes before exporting to Star Citizen.</p>
+          <a class="download" data-testid="download-windows" href="https://github.com/hamlet2k/sc-mapper/releases/latest/download/Star-Controls-setup.exe">
+            <svg viewBox="0 0 20 20" fill="currentColor" stroke="none" aria-hidden="true"><path d="M1 1h8.2v8.2H1zm9.8 0H19v8.2h-8.2zM1 10.8h8.2V19H1zm9.8 0H19V19h-8.2z"/></svg>
+            Download for Windows
+          </a>
+          <p class="note">Windows 10 &amp; 11 &nbsp; · &nbsp; x64 &nbsp; · &nbsp; No account required</p>
+        </div>
+        <figure>
+          <div class="scope"></div>
+          <img src="/device-photos/moza-ab6-viperace-front.webp" alt="MOZA ViperAce grip with example flight bindings" />
+          <svg class="diagram" viewBox="0 0 600 540" aria-hidden="true">
+            <path d="M315 41 370 30H453 M293 149 221 115H135 M383 326 421 310H496 M251 322 192 393H102"/>
+            <circle cx="315" cy="41" r="5"/><circle cx="293" cy="149" r="5"/>
+            <circle cx="383" cy="326" r="5"/><circle cx="251" cy="322" r="5"/>
+            <text x="464" y="35">Free look</text>
+            <text x="124" y="120" text-anchor="end">Strafe</text>
+            <text x="507" y="315">Zoom</text>
+            <text x="91" y="398" text-anchor="end">Gear</text>
+          </svg>
+          <figcaption>MOZA ViperAce <span>/</span> Example mapping</figcaption>
+        </figure>
+      </section>
+      <section class="legacy" aria-label="Legacy web editor">
+        <div>
+          <h2>Still using SC Mapper?</h2>
+          <p>Open the editor in the browser where you saved your profiles. Your changes stay on this computer.</p>
+        </div>
+        <a href="https://sc-mapper.vercel.app/app" data-testid="open-web-version">Legacy browser editor <span aria-hidden="true">↗</span></a>
+      </section>
+      <p id="local-work" data-testid="returning-user-banner" hidden>Found profiles or layouts on this site. <a href="/app" data-testid="banner-open-web">Open them here →</a></p>
+    </main>
+    <footer>
+      <p>Unofficial fan project. Star Controls is independent of Cloud Imperium Games and Roberts Space Industries.</p>
+      <a href="https://ko-fi.com/hamlet2k" data-testid="kofi-link">Support the project ↗</a>
+    </footer>
+    <script type="module" src="/src/portal.ts"></script>
   </body>
 </html>

@@ -1,0 +1,71 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  --cyan: #5cdbff;
+  --line: #223446;
+  --muted: #acbfd0;
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+  background: #080e17;
+  color: #f3f8ff;
+}
+body, h1, h2, p, figure { margin: 0 }
+body { min-height: 100svh; display: flex; flex-direction: column; background: radial-gradient(ellipse 60% 70% at 72% 43%, #102738, transparent) }
+header { border-bottom: 1px solid var(--line) }
+nav, main, footer { width: min(1160px, 89%); margin-inline: auto }
+nav, footer, .brand, .download, .legacy { display: flex; align-items: center; gap: 26px }
+nav { min-height: 82px; font-size: 15px; font-weight: 500 }
+.brand { gap: 5px; margin-right: auto; color: white; font-size: 22px; letter-spacing: -.045em; font-weight: 750 }
+.brand img { margin-right: 5px }
+a { color: var(--muted); text-decoration: none; transition: color .15s, background .15s }
+a:hover, a:focus-visible, .brand span, h1 span, .legacy a, #local-work a, .retired a { color: var(--cyan) }
+a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 6px }
+a svg { display: block; width: 21px; height: 21px }
+nav svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+main { margin-block: auto }
+.hero { display: grid; grid-template-columns: 48% 52%; align-items: center; padding-block: clamp(22px, 4vh, 78px) }
+.eyebrow, figcaption { font: 600 12px/1.5 Consolas, monospace; text-transform: uppercase; letter-spacing: .13em; color: var(--cyan) }
+.eyebrow { display: flex; align-items: center; gap: 12px }
+.eyebrow::before { content: ""; width: 32px; height: 2px; background: currentColor }
+h1 { font-size: clamp(40px, 6vw, 79px); line-height: 1.04; letter-spacing: -.06em; font-weight: 690; margin: 22px 0 }
+.summary { font-size: clamp(17px, 1.45vw, 20px); max-width: 43ch; line-height: 1.6; color: #bdcfdf }
+.download { width: fit-content; margin-top: 34px; padding: 15px 23px; background: var(--cyan); color: #041822; border-radius: 8px; font-size: 17px; font-weight: 700; gap: 12px; box-shadow: 0 6px 32px #12aaff20 }
+.download:hover, .download:focus-visible { background: #a8edff; color: #041822 }
+.note { margin-top: 14px; color: #9fb3c5; font-size: 13px }
+figure { position: relative; aspect-ratio: 600/540; isolation: isolate }
+figure::before, .scope, .scope::before, .scope::after, figure img, .diagram { position: absolute }
+figure::before { content: ""; inset: -5% 0; background: linear-gradient(#5cdbff12 1px, transparent 1px), linear-gradient(90deg,#5cdbff12 1px,transparent 1px); background-size: 36px 36px; mask-image: radial-gradient(ellipse,black 24%,transparent 73%) }
+.scope { width: 73%; aspect-ratio: 1; left: 13.5%; top: 8%; border: 1px solid #5cdbff36; border-radius: 50%; background: radial-gradient(circle,#28cfff26,transparent 70%) }
+.scope::before, .scope::after { content: ""; border-radius: 50% }
+.scope::before { inset: 9%; border: 1px dashed #5cdbff42 }
+.scope::after { inset: -3%; background: repeating-conic-gradient(#5cdbff66 0 .24deg, transparent .24deg 5deg); mask-image: radial-gradient(closest-side,transparent 97%,black 97%) }
+figure img { height: 94%; width: auto; left: 50%; top: 0; transform: translateX(-50%); filter: drop-shadow(0 16px 16px #0006) }
+.diagram { inset: 0; width: 100%; stroke: var(--cyan); stroke-width: 1.35; fill: none }
+.diagram circle { fill: #0a1620; stroke-width: 2 }
+.diagram text { stroke: none; fill: #e2f9ff; font: 600 16px "Segoe UI", system-ui, sans-serif }
+figcaption { position: absolute; bottom: 0; width: 100%; text-align: center; color: #93acbe; font-size: 11px }
+figcaption span { color: var(--cyan); margin-inline: 5px }
+.legacy { border-block: 1px solid var(--line); padding-block: 26px; justify-content: space-between }
+h2 { font-size: 19px; letter-spacing: -.02em }
+.legacy p, #local-work { font-size: 15px; color: var(--muted); margin-top: 5px }
+.legacy a, footer a { flex-shrink: 0; font-weight: 600 }
+.legacy a:hover, .retired a:hover, #local-work a:hover { text-decoration: underline }
+#local-work { margin-top: 18px }
+.retired { max-width: 700px; padding-block: 60px }
+.retired a { display: block; margin-top: 18px }
+footer { justify-content: space-between; font-size: 13px; color: #8fa4b7; padding-block: 28px }
+@media(max-width: 800px) {
+  .hero { grid-template-columns: 1fr; gap: 24px; padding-block: 42px }
+  figure { width: min(100%, 490px); margin: auto }
+  h1 { font-size: clamp(39px, 11.5vw, 62px) }
+  nav { min-height: 69px; gap: 15px; font-size: 13px }
+  .brand { font-size: 18px; gap: 4px }
+  .brand img { width: 27px; margin-right: 1px }
+  .legacy, footer { flex-direction: column; align-items: flex-start; gap: 14px }
+  .download { margin-top: 25px }
+  .diagram text { font-size: 19px }
+  figcaption { font-size: 10px; letter-spacing: .08em }
+}
+@media (max-width: 374px) {
+  nav a:last-child { display: none }
+  .download { font-size: 15px }
+}

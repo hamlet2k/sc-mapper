@@ -15,6 +15,11 @@ const cors = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
   if (/^\/(templates|device-photos)\//.test(req.url ?? '')) res.setHeader('Access-Control-Allow-Origin', '*')
   next()
 }
+// Mirror the editor rewrite for Vite development and local production previews.
+function serveEditor(req: IncomingMessage, _res: ServerResponse, next: () => void) {
+  if (/^\/app(?:[/?]|$)/.test(req.url ?? '')) req.url = '/editor.html'
+  next()
+}
 const TYPES: Record<string, string> = { json: 'application/json; charset=utf-8', svg: 'image/svg+xml; charset=utf-8' }
 
 /**
@@ -32,6 +37,7 @@ function templateFeed(): Plugin {
     },
     configureServer(server) {
       server.watcher.on('change', (f) => { if (/[\\/]src[\\/]lib[\\/]|[\\/]device-photos[\\/]/.test(f)) dev = null })
+      server.middlewares.use(serveEditor)
       server.middlewares.use(cors)
       server.middlewares.use((req, res, next) => {
         const path = (req.url ?? '').split('?')[0]
@@ -45,6 +51,7 @@ function templateFeed(): Plugin {
       })
     },
     configurePreviewServer(server) {
+      server.middlewares.use(serveEditor)
       server.middlewares.use(cors)
     },
   }
@@ -56,6 +63,6 @@ export default defineConfig(async () => {
     define: { __BUILD_COMMIT__: JSON.stringify(buildCommit() ?? null), __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version) },
     plugins: [react(), tailwindcss(), templateFeed()],
     // the licences of the npm packages bundled into dist/ (React, onnxruntime-web, …), served as /third-party-licenses.md
-    build: { rolldownOptions: { input: { editor: 'index.html', library: 'library/index.html' } }, license: { fileName: 'third-party-licenses.md' } },
+    build: { rolldownOptions: { input: { editor: 'editor.html', library: 'library/index.html', portal: 'index.html' } }, license: { fileName: 'third-party-licenses.md' } },
   }
 })

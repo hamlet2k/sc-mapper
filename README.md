@@ -1,10 +1,10 @@
 <div align="center">
 
-# SC Mapper
+# Star Controls
 
-**Browse, search, edit and export your Star Citizen keybindings, with a picture of your own HOTAS.**
+**Map your Star Citizen flight controls on Windows.**
 
-[![Open the app](https://img.shields.io/badge/Open_the_app-sc--mapper.vercel.app-4fd8ff?style=for-the-badge)](https://sc-mapper.vercel.app)
+[![Open the app](https://img.shields.io/badge/Get_Star_Controls-starcontrols.app-4fd8ff?style=for-the-badge)](https://starcontrols.app/)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Report an issue](https://img.shields.io/badge/Feedback-GitHub_issues-181717?logo=github)](https://github.com/hamlet2k/sc-mapper/issues/new)
@@ -12,23 +12,20 @@
 
 </div>
 
-The browser editor runs its keybinding tools in your browser. It ships with the game's own default bindings, lays your exported keybinds on top,
-lets you rebind anything by pressing it on your keyboard, mouse, gamepad or joystick, and exports a file that Star Citizen
-loads. The browser editor opens and edits files locally. The optional account Library and feedback features send the data described below.
+[Download Star Controls for Windows](https://starcontrols.app/). Existing SC Mapper users can accept the update
+in the app. Device mappings stay on your computer. Save a copy of your mappings and any custom layouts before
+changing machines. Each mapping file references its layout and includes the bindings and curve options.
+Keep the custom layout file for its pictures and callouts.
 
-The [Windows desktop app](https://github.com/hamlet2k/sc-mapper/releases/latest) is the recommended way to use SC Mapper;
-this site's home page links to the installer. The original browser tool remains at
-[sc-mapper.vercel.app/app](https://sc-mapper.vercel.app/app) and keeps any mappings already saved in your browser. This repository
-contains the website, browser editor, and web Library. The Windows app is developed in a separate private repository.
+## Legacy browser editor
 
-![SC Mapper home page with the Windows download and browser editor links](docs/images/desktop-download.png)
+[Open SC Mapper in your browser](https://sc-mapper.vercel.app/app) using the same browser profile and computer as before.
+If you originally used the new domain, [open the editor on Star Controls](https://starcontrols.app/app).
+Browser storage is separate for each site. Export local work before clearing site data. Account sign-in,
+online profile storage and sync are unavailable in this version.
 
-## Planned browser workflow
-
-After the desktop workflow is finalized, the browser editor is intended to follow the same Devices, Layouts, Mappings,
-and Review flow. In the browser, you’ll choose a saved copy of `actionmaps.xml` for a computer in your account or import
-the file manually. When you finish reviewing changes, you’ll download an export file and load it in Star Citizen.
-The web Library will also support sharing layouts and mappings. The sections below describe the browser features available today.
+This repository contains the Star Controls website and the legacy editor. The Windows app is developed in a separate private repository.
+The following sections describe the legacy browser editor.
 
 ![Devices view: a VKB Gladiator photo template with a callout per control and the actions bound to it](docs/images/devices-view.webp)
 
@@ -96,11 +93,6 @@ mirror data; `npm run data` regenerates from the committed source.
 
 - **Browser editing and export.** The editor reads imported binding files and layout images on your device. It saves browser
   profiles and templates in this browser and creates exports as downloads.
-- **Account Library.** Signing in uses Supabase Auth. Saving items to your Library sends the selected profiles, device assignments,
-  mappings, custom layouts, and any included photos to your account. The Library can also show mappings synced from a linked
-  Windows computer, including its saved bindings, curves, and device details.
-- **Community sharing.** Choosing **Publish copy** makes the selected item and any included artwork available in the community
-  Library. Review the item and photos before publishing.
 - **Feedback.** Submitting a report sends your message, app and browser details, an optional reply address, and a screenshot if
   enabled. The report is emailed to the maintainer through Resend. Voice dictation uses your browser’s speech service, which
   may process microphone audio remotely. See [feedback details](docs/feedback.md).
@@ -159,7 +151,7 @@ When the game later renumbers your devices, save a fresh export and drop it onto
 - Controllers are read through the browser's Gamepad API, so axis and hat numbering can differ from the game's DirectInput
   order on some devices. Check in game and use manual entry if needed.
 - Star Citizen reads up to 128 buttons per device; higher buttons can be captured but likely won't work in game.
-- Browser profiles are stored locally. You can move them with an export or save a copy to your account Library.
+- Browser profiles are stored locally. Export files to transfer your work.
 
 More detail: [docs/technical-notes.md](docs/technical-notes.md) (data source, file format, value ranges, known limitations).
 

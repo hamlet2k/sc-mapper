@@ -71,25 +71,23 @@ const templateValue = (picker) => picker.getAttribute('data-value');
   lp.on('pageerror', (e) => errors.push('[landing] ' + String(e)));
   try {
     await lp.goto(landingUrl, { waitUntil: 'networkidle' });
-    check(await lp.getByRole('heading', { name: 'Star Citizen keybinds for Windows', exact: true }).isVisible(), 'landing introduces SC Mapper for Windows');
+    check(await lp.title().then(title => title.startsWith('Star Controls')), 'landing introduces Star Controls');
     const download = lp.getByTestId('download-windows');
-    check(await download.isVisible() && await download.getAttribute('href') === 'https://github.com/hamlet2k/sc-mapper/releases/latest/download/SC-Mapper-setup.exe', 'Download for Windows points at the latest SC-Mapper-setup.exe asset');
+    check(await download.isVisible() && await download.getAttribute('href') === 'https://github.com/hamlet2k/sc-mapper/releases/latest/download/Star-Controls-setup.exe', 'the new installer is the only download');
     check(await lp.getByTestId('kofi-link').getAttribute('href') === 'https://ko-fi.com/hamlet2k', 'Ko-fi link is present');
-    check(await lp.getByTestId('header-download').getAttribute('href') === await download.getAttribute('href'), 'the header and hero lead to the Windows installer');
-    check(await lp.getByTestId('open-web-version').getAttribute('href') === '/app', 'the exported-profile section opens the web editor');
-    for (const label of ['Keep your device mappings', 'Review in-game changes', 'Export straight to the game folder']) {
-      check(await lp.getByRole('heading', { name: label }).isVisible(), `feature listed: ${label}`);
-    }
-    check(await lp.locator('img[src="/landing/device.webp"]').isVisible(), 'hero screenshot of the desktop app is shown');
-    check(await lp.getByTestId('returning-user-banner').count() === 0, 'a first-time visitor does not see the returning-user banner');
-
+    check(await lp.locator('a[href*="/library"], a[href*="SC-Mapper-setup"]').count() === 0, 'no online library or old installer link');
+    check(await lp.getByTestId('open-web-version').getAttribute('href') === '/app', 'local preview uses the same origin for browser work');
+    check(!await lp.getByTestId('returning-user-banner').isVisible(), 'no local profile prompt for first-time visitors');
     await lp.getByTestId('open-web-version').click();
     await lp.getByTestId('app-title').waitFor({ timeout: 30000 });
     check(new URL(lp.url()).pathname.replace(/\/$/, '') === '/app' && await lp.getByTestId('app-title').isVisible(), 'Open the web version loads the tool at /app');
 
+    check(!await lp.getByText(/sign in|profile library/i).count(), 'legacy editor has no account controls');
     const windowsLink = lp.getByTestId('windows-app-link');
     check(await windowsLink.isVisible() && await windowsLink.getAttribute('href') === '/' && await windowsLink.getAttribute('target') === '_blank', 'browser editor offers the Windows page in a separate tab');
 
+    await lp.goto(landingUrl + 'library/');
+    check(await lp.locator('input, form').count() === 0 && await lp.locator('a[href="/app"]').isVisible(), 'retired library offers local editing without sign-in');
     await lp.goto(landingUrl + '?tab=feedback', { waitUntil: 'networkidle' });
     await lp.getByTestId('app-title').waitFor({ timeout: 30000 });
     const redirected = new URL(lp.url());

@@ -4343,13 +4343,17 @@ console.log('\ntemplate feed');
     for (const x of builtins) for (const c of x.callouts) assert.ok(c.inputs.length <= 32, `${x.id}/${c.id}: ${c.inputs.length} inputs`);
     assert.ok(longRowFeed.problems.some((p) => /builtin-long-row: callout kp has 33 inputs \(at most 32\)/.test(p)), longRowFeed.problems.join('; '));
   });
-  t('vercel.json: CORS (*) and Cache-Control on /templates/* and /device-photos/*; SPA fallback only for /app', () => {
+  t('vercel.json: split homepages by host and keep shared editor, library and feed paths', () => {
     const v = JSON.parse(readFileSync('vercel.json', 'utf8'));
+    assert.deepEqual(v.redirects, ['/', '/index.html'].map(source => ({
+      source, has: [{ type: 'host', value: 'sc-mapper.vercel.app' }],
+      missing: [{ type: 'query', key: 'tab' }], destination: 'https://starcontrols.app/', permanent: false,
+    })), 'redirect only the old landing page, preserving editor bookmarks on the original host');
     assert.deepEqual(v.rewrites, [
       { source: '/library', destination: '/library/index.html' },
-      { source: '/app', destination: '/index.html' },
-      { source: '/app/:path*', destination: '/index.html' },
-    ], 'only /app is rewritten to the SPA; /templates and /device-photos stay static');
+      { source: '/app', destination: '/editor.html' },
+      { source: '/app/:path*', destination: '/editor.html' },
+    ], 'keep the local editor reachable on both origins and leave static assets alone');
     const rule = (src: string) => v.headers.find((h: { source: string }) => h.source === src)?.headers as { key: string; value: string }[] | undefined;
     for (const src of ['/templates/index.json', '/templates/((?!index\\.json).*)', '/device-photos/(.*)']) {
       const h = rule(src);
@@ -4440,8 +4444,11 @@ t('multi-view page layout: column width, minimum, grow, and nothing above the ca
 
 {
   const site = await import('../src/lib/site');
-  await t('site: desktop download URL is a single latest-asset constant', () => {
-    assert.equal(site.DESKTOP_DOWNLOAD_URL, 'https://github.com/hamlet2k/sc-mapper/releases/latest/download/SC-Mapper-setup.exe');
+  await t('site: the landing page links to the Star Controls release and the legacy browser origin', () => {
+    const html = readFileSync('index.html', 'utf8');
+    assert.ok(html.includes('href="https://github.com/hamlet2k/sc-mapper/releases/latest/download/Star-Controls-setup.exe"'));
+    assert.ok(html.includes('href="https://sc-mapper.vercel.app/app"'));
+    assert.ok(!html.includes('SC-Mapper-setup.exe') && !html.includes('/library/'));
     assert.equal(site.KOFI_URL, 'https://ko-fi.com/hamlet2k');
     assert.equal(site.APP_PATH, '/app');
   });
@@ -4457,6 +4464,7 @@ t('multi-view page layout: column width, minimum, grow, and nothing above the ca
     assert.equal(site.shouldRedirectRootToApp('/', '?tab=feedback', ''), true);
     assert.equal(site.shouldRedirectRootToApp('/', '', '#/devices'), true);
     assert.equal(site.shouldRedirectRootToApp('/', '', ''), false);
+    assert.equal(site.shouldRedirectRootToApp('/', '?utm_source=community', ''), false);
     assert.equal(site.shouldRedirectRootToApp('/', '?', ''), false);
     assert.equal(site.shouldRedirectRootToApp('/app', '?tab=feedback', ''), false);
     assert.equal(site.appUrlFromRoot('?tab=feedback', ''), '/app?tab=feedback');
