@@ -8,7 +8,11 @@ export function allowedOrigin(origin: string | null): boolean {
     const u = new URL(origin);
     if (u.origin !== origin || u.username || u.password) return false;
     if ((u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === 'tauri.localhost') && ['http:', 'https:'].includes(u.protocol)) return true;
-    return u.protocol === 'https:' && !u.port && (u.hostname === 'sc-mapper.vercel.app' || /^sc-mapper-(?:git-)?[a-z0-9-]+-hamlet2k\.vercel\.app$/.test(u.hostname));
+    return u.protocol === 'https:' && !u.port && (
+      u.hostname === 'starcontrols.app' ||
+      u.hostname === 'sc-mapper.vercel.app' ||
+      /^sc-mapper-(?:git-)?[a-z0-9-]+-hamlet2k\.vercel\.app$/.test(u.hostname)
+    );
   } catch { return false; }
 }
 export function imageType(bytes: Uint8Array): 'webp' | 'png' | 'jpg' | null {

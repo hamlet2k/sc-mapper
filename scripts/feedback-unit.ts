@@ -85,8 +85,8 @@ await t('magic bytes identify images regardless of supplied mime/extension', () 
   for (const bad of [new Uint8Array(), png.slice(0, 6), new TextEncoder().encode('<script>'), new TextEncoder().encode('RIFF0000WAVE')]) assert.equal(imageType(bad), null);
 });
 await t('origins allow production, local, Tauri webview and intended previews only', () => {
-  for (const origin of ['https://sc-mapper.vercel.app', 'http://localhost:4199', 'https://localhost:4433', 'http://127.0.0.1:5173', 'https://tauri.localhost', 'http://tauri.localhost', 'https://sc-mapper-abc123-hamlet2k.vercel.app', 'https://sc-mapper-git-feedback-hamlet2k.vercel.app']) assert.equal(allowedOrigin(origin), true, origin);
-  for (const origin of [null, 'null', 'https://evil.com', 'https://sc-mapper.vercel.app.evil.com', 'https://sc-mapper-abc-other.vercel.app', 'http://sc-mapper.vercel.app', 'https://sc-mapper.vercel.app/path', 'https://user@sc-mapper.vercel.app', 'https://tauri.localhost.evil.com', 'https://evil.tauri.localhost', 'https://user@tauri.localhost']) assert.equal(allowedOrigin(origin), false, String(origin));
+  for (const origin of ['https://starcontrols.app', 'https://sc-mapper.vercel.app', 'http://localhost:4199', 'https://localhost:4433', 'http://127.0.0.1:5173', 'https://tauri.localhost', 'http://tauri.localhost', 'https://sc-mapper-abc123-hamlet2k.vercel.app', 'https://sc-mapper-git-feedback-hamlet2k.vercel.app']) assert.equal(allowedOrigin(origin), true, origin);
+  for (const origin of [null, 'null', 'https://evil.com', 'https://starcontrols.app.evil.com', 'http://starcontrols.app', 'https://starcontrols.app:8443', 'https://sc-mapper.vercel.app.evil.com', 'https://sc-mapper-abc-other.vercel.app', 'http://sc-mapper.vercel.app', 'https://sc-mapper.vercel.app/path', 'https://user@sc-mapper.vercel.app', 'https://tauri.localhost.evil.com', 'https://evil.tauri.localhost', 'https://user@tauri.localhost']) assert.equal(allowedOrigin(origin), false, String(origin));
 });
 await t('per-IP limiter enforces sliding 10-minute and daily windows', () => {
   let now = 0; const allow = createRateLimiter(() => now);
@@ -176,7 +176,7 @@ await t('GET and POST echo CORS for allowed origins and vary on Origin', async (
     assert.equal(response.headers.get('Access-Control-Allow-Origin'), allowed ? origin : null);
   };
   const handlers = createHandlers({ env: () => env, fetch: async () => Response.json({ id: 'cors' }) });
-  for (const origin of ['https://tauri.localhost', 'http://tauri.localhost', 'http://localhost:4199', 'https://sc-mapper.vercel.app']) {
+  for (const origin of ['https://tauri.localhost', 'http://tauri.localhost', 'http://localhost:4199', 'https://starcontrols.app', 'https://sc-mapper.vercel.app']) {
     const get = await handlers.GET(new Request('https://sc-mapper.vercel.app/api/feedback', { headers: { Origin: origin } }));
     assert.equal(get.status, 200); corsHeaders(get, origin, true);
     const post = await handlers.POST(request(payload(), undefined, origin));
@@ -191,7 +191,7 @@ await t('GET and POST echo CORS for allowed origins and vary on Origin', async (
 });
 await t('OPTIONS answers preflight for allowed origins including the Tauri webview', async () => {
   const handlers = createHandlers({ env: () => env, fetch: async () => { throw new Error('must not call network'); } });
-  for (const origin of ['https://tauri.localhost', 'http://tauri.localhost', 'https://sc-mapper.vercel.app']) {
+  for (const origin of ['https://tauri.localhost', 'http://tauri.localhost', 'https://starcontrols.app', 'https://sc-mapper.vercel.app']) {
     const preflight = await handlers.OPTIONS(new Request('https://sc-mapper.vercel.app/api/feedback', { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' } }));
     assert.equal(preflight.status, 204, origin);
     assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
