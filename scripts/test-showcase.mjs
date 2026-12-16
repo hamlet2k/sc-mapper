@@ -1,0 +1,30 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const b=await chromium.launch({executablePath:process.env.SC_CHROME_PATH});
+try{
+ const page=await b.newPage({reducedMotion:'reduce'});page.setDefaultTimeout(7000);
+ const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ const url=process.argv[2]||'http://127.0.0.1:4191/';
+ await page.goto(url);
+ for(const width of [1360,390,320,820,1024]){
+   await page.setViewportSize({width,height:800});
+   await page.evaluate(()=>Promise.all([...document.images].map(i=>{i.loading='eager';return i.decode()})));
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+   if(width===1360||width===390)await page.screenshot({path:'.tmp/showcase-'+width+'.png'});
+   console.log(width,'fits');
+ }
+ await page.locator('#tour').scrollIntoViewIfNeeded();
+ await page.locator('#tour').screenshot({path:'.tmp/demo.png'});
+ await page.locator('#opacity').fill('43');assert.equal(await page.locator('.panel').evaluate(e=>getComputedStyle(e).opacity),'0.43');
+ await page.locator('#compact').click();assert.ok(await page.locator('.launcher').isVisible());
+ await page.locator('.launcher').click();assert.ok(await page.locator('.panel').isVisible());
+ await page.locator('#deadzone').fill('6');assert.equal(await page.locator('#result').innerText(),'0%');
+ await page.locator('#stick').fill('-53');assert.equal(await page.locator('#result').innerText(),'-50%');
+ await page.locator('#curves').screenshot({path:'.tmp/curvedemo.png'});
+ await page.locator('#reset').click();assert.equal(await page.locator('#result').innerText(),'6%');
+ for(const detail of await page.locator('details').all()){await detail.locator('summary').click();assert.ok(await detail.locator('p').isVisible())}
+ const sample=await page.request.get(new URL('/showcase/reference.png',url).href);
+ assert.equal(sample.headers()['content-type'],'image/png');
+ assert.equal(await page.locator('a[href$="Star-Controls-setup.exe"]').count(),3);
+ assert.deepEqual(errors,[]);console.log('Overlay, curve, FAQ, sample sheet and installer links passed');
+}finally{await b.close()}
