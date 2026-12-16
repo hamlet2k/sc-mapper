@@ -2,7 +2,7 @@
 
 # Star Controls
 
-**Map your Star Citizen flight controls on Windows.**
+**Find a binding, tune a stick, and export to Star Citizen from the cockpit.**
 
 [![Open the app](https://img.shields.io/badge/Get_Star_Controls-starcontrols.app-4fd8ff?style=for-the-badge)](https://starcontrols.app/)
 
@@ -12,10 +12,35 @@
 
 </div>
 
-[Download Star Controls for Windows](https://starcontrols.app/). Existing SC Mapper users can accept the update
-in the app. Device mappings stay on your computer. Save a copy of your mappings and any custom layouts before
-changing machines. Each mapping file references its layout and includes the bindings and curve options.
-Keep the custom layout file for its pictures and callouts.
+[Download for Windows](https://starcontrols.app/) · [Try the curve editor](https://starcontrols.app/#curves) · [See the overlay](https://starcontrols.app/#tour) · [Release notes](https://github.com/hamlet2k/sc-mapper/releases/latest)
+
+Star Controls reads your current Star Citizen setup and shows your keyboard, mouse, gamepads, sticks, pedals and panels together. Open the overlay while you play, review what will change and export to the game. Your mappings stay on your PC. No account required.
+
+![Star Controls overlay showing a throttle and its assigned actions](public/showcase/overlay.png)
+
+## Set up your controls
+
+- **Find Button 53.** Press a control to see what it does, or pick it on a photo of your device. Search by action, check for conflicts and use **Listen** to rebind it.
+- **Fix stick drift.** Open the curve from a mapped action. Move the stick while adjusting deadzone, saturation, inversion and sensitivity. Compare the current and projected output before exporting.
+- **Switch ships.** Keep several mappings for the same controller. Choose another one and export. Create layouts with your own pictures and callouts for different hardware modes.
+- **Recover from a slot change.** When Star Citizen renumbers your devices, check the proposed moves in **Review**. Compare **In game** with **After export** before applying changes. Look for settings that require a restart.
+- **Keep a cockpit reference.** Print or save a labeled diagram. [Open an example reference sheet](public/showcase/reference.png).
+
+## When your main stick lands at JS9
+
+Star Citizen applies joystick inversion and sensitivity curves to **JS1–JS8**. You can still bind a stick at JS9. Star Controls keeps the saved curve and inversion for a supported slot.
+
+If your cockpit has more than eight joysticks, [optional HidHide integration](https://starcontrols.app/#hidhide) can help without unplugging anything.
+
+1. Open **Settings** to check that HidHide is installed and configured for Star Citizen.
+2. In **Devices**, use the eye icon to hide an unused device occupying an earlier slot. Check whether the same USB device supplies several slots before hiding it.
+3. Restart Star Citizen and check the new order. The game assigns slot numbers. Once the stick is within JS1–JS8, review and export to apply its saved settings.
+
+If you just want to stop unintended inputs, select **No bindings** for that controller and export. The device keeps its slot. To use it again, select a saved mapping or **Game default** where available, then review and export.
+
+## Upgrading and moving to another PC
+
+Existing SC Mapper users can accept the Windows update. Save pending edits first. To move your setup, export your mappings and custom layouts separately. Each mapping includes bindings and curve options and references its layout. Import custom layouts first so their pictures and callouts are available.
 
 ## Legacy browser editor
 
@@ -25,7 +50,9 @@ Browser storage is separate for each site. Export local work before clearing sit
 online profile storage and sync are unavailable in this version.
 
 This repository contains the Star Controls website and the legacy editor. The Windows app is developed in a separate private repository.
-The following sections describe the legacy browser editor.
+<details>
+<summary>Legacy browser editor features, supported hardware and file import instructions</summary>
+
 
 ![Devices view: a VKB Gladiator photo template with a callout per control and the actions bound to it](docs/images/devices-view.webp)
 
@@ -155,6 +182,8 @@ When the game later renumbers your devices, save a fresh export and drop it onto
 
 More detail: [docs/technical-notes.md](docs/technical-notes.md) (data source, file format, value ranges, known limitations).
 
+</details>
+
 ## Local development
 
 Requires Node.js 20 or newer.
@@ -189,7 +218,7 @@ When delivery is configured, the app also has a **Feedback** button (Ctrl/Cmd+Sh
 
 ## Support
 
-SC Mapper is free. If it saves you an evening of rebinding, you can
+Star Controls is free. If it saves you an evening of rebinding, you can
 [buy me a coffee on Ko-fi](https://ko-fi.com/hamlet2k).
 
 [![Support on Ko-fi](https://img.shields.io/badge/Support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white&style=for-the-badge)](https://ko-fi.com/hamlet2k)
@@ -209,6 +238,6 @@ Details and attributions: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Disclaimer
 
-SC Mapper is an unofficial fan project. It is not affiliated with, endorsed by or sponsored by Cloud Imperium Games or
+Star Controls and the legacy SC Mapper editor are unofficial fan projects. Neither is affiliated with, endorsed by or sponsored by Cloud Imperium Games or
 Roberts Space Industries. Star Citizen®, Roberts Space Industries® and Cloud Imperium® are trademarks of Cloud Imperium
 Rights LLC. Hardware and product names are trademarks of their respective owners and are used only to identify the devices.

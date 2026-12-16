@@ -13,6 +13,9 @@ try{
    if(width===1360||width===390)await page.screenshot({path:'.tmp/showcase-'+width+'.png'});
    console.log(width,'fits');
  }
+ await page.locator('#hidhide').screenshot({path:'.tmp/hidhide.png',style:'header{visibility:hidden}'});
+ assert.match(await page.locator('#hidhide').innerText(),/JS1–JS8/);
+ assert.equal(await page.locator('a[href="#hidhide"]').count(),1);
  await page.locator('#tour').scrollIntoViewIfNeeded();
  await page.locator('#tour').screenshot({path:'.tmp/demo.png'});
  await page.locator('#opacity').fill('43');assert.equal(await page.locator('.panel').evaluate(e=>getComputedStyle(e).opacity),'0.43');

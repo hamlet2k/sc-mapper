@@ -80,6 +80,23 @@ nav { min-height: 70px }
 .explore { display: inline-block; margin: 18px 0 0 18px; font-size: 15px; font-weight: 600 }
 .hero { padding-block: clamp(50px, 8vh, 106px) }
 .hero .note { line-height: 1.8 }
+#hidhide {
+  display:grid; grid-template-columns:1.1fr 1fr; gap:6%; align-items:center;
+  border-top:1px solid var(--line); padding-block:clamp(50px,6vw,80px);
+}
+#hidhide p:not(.eyebrow) { color:var(--muted); font-size:clamp(16px,1.24vw,18px); line-height:1.62; margin-top:18px }
+.slot-example { background:#0c1725; border:1px solid #294154; border-radius:13px; padding:clamp(16px,2vw,28px) }
+.slot-example h3 { margin:0 0 16px; font-size:18px }
+.slot-example div { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:14px 0; border-top:1px solid var(--line); font-size:14px }
+.slot-example span:first-child { min-width:7em; color:var(--muted) }
+.slot-example span + span { padding:5px 9px; border-radius:6px; background:#182738 }
+.slot-example b { color:#ffcd62; margin-left:5px; font-family:Consolas,monospace }
+.slot-example div:last-of-type span:nth-child(2) { color:var(--muted); background:none; border:1px dashed #456179 }
+.slot-example div:last-of-type span:last-child { color:var(--cyan); background:#133348 }
+.slot-example small { display:block; color:var(--muted); margin-top:8px }
+.faq .textlink { display:inline; font-size:inherit }
+@media(max-width:1000px) { .slot-example span:first-child { flex-basis:100% } }
+@media(max-width:800px) { #hidhide { grid-template-columns:1fr; gap:24px } }
 .feature, .steps, .faq, .end { border-top: 1px solid var(--line); padding-block: clamp(60px,7vw,100px) }
 .feature { display: grid; grid-template-columns: 39% 55%; gap: 6%; align-items: center }
 .feature > *, .faq > * { min-width: 0 }
