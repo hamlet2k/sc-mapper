@@ -7,12 +7,12 @@
 [![Open the app](https://img.shields.io/badge/Get_Star_Controls-starcontrols.app-4fd8ff?style=for-the-badge)](https://starcontrols.app/)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Report an issue](https://img.shields.io/badge/Feedback-GitHub_issues-181717?logo=github)](https://github.com/hamlet2k/sc-mapper/issues/new)
+[![Report an issue](https://img.shields.io/badge/Feedback-GitHub_issues-181717?logo=github)](https://github.com/hamlet2k/star-controls/issues/new)
 [![Support on Ko-fi](https://img.shields.io/badge/Support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/hamlet2k)
 
 </div>
 
-[Download for Windows](https://starcontrols.app/) · [Try the curve editor](https://starcontrols.app/#curves) · [See the overlay](https://starcontrols.app/#tour) · [Release notes](https://github.com/hamlet2k/sc-mapper/releases/latest)
+[Download for Windows](https://starcontrols.app/) · [Try the curve editor](https://starcontrols.app/#curves) · [See the overlay](https://starcontrols.app/#tour) · [Release notes](https://github.com/hamlet2k/star-controls/releases/latest)
 
 Star Controls reads your current Star Citizen setup and shows your keyboard, mouse, gamepads, sticks, pedals and panels together. Open the overlay while you play, review what will change and export to the game. Your mappings stay on your PC. No account required.
 
@@ -146,7 +146,7 @@ gamepad (modern dual-stick layout).
 | MFG | Crosswind V3 Rudder Pedals |
 | Azeron | Keypad (photo only: add your own callouts with *Customize a copy*) |
 
-Is your device missing or numbered differently? [Open an issue](https://github.com/hamlet2k/sc-mapper/issues/new), or
+Is your device missing or numbered differently? [Open an issue](https://github.com/hamlet2k/star-controls/issues/new), or
 export your own template as JSON and attach it.
 
 **Template feed for other apps:** the built-in templates (pictures, callouts, match rules, button numbers; no bindings) are published
@@ -212,7 +212,7 @@ the Resend test-sender restriction and local API testing. Vite preview serves th
 
 ## Contributing and feedback
 
-Bug reports, missing devices and ideas are welcome: [open an issue](https://github.com/hamlet2k/sc-mapper/issues/new).
+Bug reports, missing devices and ideas are welcome: [open an issue](https://github.com/hamlet2k/star-controls/issues/new).
 When delivery is configured, the app also has a **Feedback** button (Ctrl/Cmd+Shift+F) for reports with optional annotated screenshots. Pull requests are welcome too; please run `npm run build` and
 `npm test` first.
 

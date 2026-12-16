@@ -145,7 +145,7 @@ t('default data: 4.10.2 LIVE client origin and build', () => {
   assert.equal(defaults.meta.version, '4.10.196.36804');
   assert.equal(defaults.meta.buildDate, 'Wed Oct 07 2026');
   assert.equal(defaults.meta.channel, 'LIVE');
-  assert.equal(defaults.meta.sourceUrl, 'https://github.com/hamlet2k/sc-mapper/tree/main/data/game');
+  assert.equal(defaults.meta.sourceUrl, 'https://github.com/hamlet2k/star-controls/tree/main/data/game');
   assert.ok(defaults.meta.source.includes('extracted from the 4.10.2 LIVE client'));
 });
 t('default data: player actions survive extraction cleanup; empty labels stay hidden', () => {
@@ -4446,7 +4446,7 @@ t('multi-view page layout: column width, minimum, grow, and nothing above the ca
   const site = await import('../src/lib/site');
   await t('site: the landing page links to the Star Controls release and the legacy browser origin', () => {
     const html = readFileSync('index.html', 'utf8');
-    assert.ok(html.includes('href="https://github.com/hamlet2k/sc-mapper/releases/latest/download/Star-Controls-setup.exe"'));
+    assert.ok(html.includes('href="https://github.com/hamlet2k/star-controls/releases/latest/download/Star-Controls-setup.exe"'));
     assert.ok(html.includes('href="https://sc-mapper.vercel.app/app"'));
     assert.ok(!html.includes('SC-Mapper-setup.exe') && !html.includes('/library/'));
     assert.equal(site.KOFI_URL, 'https://ko-fi.com/hamlet2k');

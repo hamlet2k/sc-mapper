@@ -29,5 +29,5 @@ export function templateSubmissionUrl(t: DeviceTemplate, appVersion: string): st
     '', '- [ ] Photo is my own or I have the right to share it',
     '- [ ] Button numbers checked against the device (press test)',
   ].join('\n');
-  return `https://github.com/hamlet2k/sc-mapper/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}&labels=template%20submission`;
+  return `https://github.com/hamlet2k/star-controls/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}&labels=template%20submission`;
 }

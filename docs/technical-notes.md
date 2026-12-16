@@ -5,7 +5,7 @@ Background for contributors: where the default data comes from, how Star Citizen
 ## Data source
 Default bindings and labels are extracted from Federico's **sc-alpha-4.10.2 LIVE, build 4.10.196.36804**
 client (built Wed Oct 07 2026) and committed in
-[`data/game/`](https://github.com/hamlet2k/sc-mapper/tree/main/data/game):
+[`data/game/`](https://github.com/hamlet2k/star-controls/tree/main/data/game):
 
 | File | Used for |
 | --- | --- |

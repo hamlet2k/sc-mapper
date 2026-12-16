@@ -37,7 +37,7 @@ Cache headers on Vercel (`vercel.json`): `index.json` uses `public, max-age=60, 
   "generatedAt": "2026-10-08T18:15:01.640Z",          // build time (ISO 8601, UTC)
   "appVersion": "0.1.0",                               // package.json version
   "commit": "4942489…",                                // VERCEL_GIT_COMMIT_SHA on Vercel, else `git rev-parse HEAD` (absent outside git)
-  "docs": "https://github.com/hamlet2k/sc-mapper/blob/main/docs/template-feed.md",
+  "docs": "https://github.com/hamlet2k/star-controls/blob/main/docs/template-feed.md",
   "inputNaming": "star-citizen",                       // see "Input names" below
   "inputNamingDescription": "Callout inputs use Star Citizen joystick / gamepad input names …",
   "templateFormat": "sc-mapper-device-template",       // format of each /templates/<id>.json

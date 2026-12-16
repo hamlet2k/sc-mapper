@@ -14,7 +14,7 @@ export const FEED_FORMAT_VERSION = 1;
 /** where the feed lives on the site (absolute path) */
 export const FEED_DIR = '/templates';
 export const FEED_INDEX = `${FEED_DIR}/index.json`;
-export const FEED_DOCS = 'https://github.com/hamlet2k/sc-mapper/blob/main/docs/template-feed.md';
+export const FEED_DOCS = 'https://github.com/hamlet2k/star-controls/blob/main/docs/template-feed.md';
 export const INPUT_NAMING = 'star-citizen';
 export const INPUT_NAMING_DESCRIPTION =
   'Callout inputs use Star Citizen joystick / gamepad input names without the device prefix (js1_ / gp1_): buttonN (1-based DirectInput ' +

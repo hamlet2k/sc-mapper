@@ -125,7 +125,7 @@ const out = {
     buildDate: manifest.BuildDateStamp,
     channel: manifest.Tag === 'public' ? 'LIVE' : manifest.Tag,
     source: 'Data/Libs/Config/defaultProfile.xml + Data/Localization/english/global.ini (extracted from the 4.10.2 LIVE client)',
-    sourceUrl: 'https://github.com/hamlet2k/sc-mapper/tree/main/data/game',
+    sourceUrl: 'https://github.com/hamlet2k/star-controls/tree/main/data/game',
     generated: new Date().toISOString(),
   },
   maps,

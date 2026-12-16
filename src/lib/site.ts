@@ -1,6 +1,6 @@
 export const KOFI_URL = 'https://ko-fi.com/hamlet2k';
-export const REPO_URL = 'https://github.com/hamlet2k/sc-mapper';
-export const FEEDBACK_URL = 'https://github.com/hamlet2k/sc-mapper/issues/new';
+export const REPO_URL = 'https://github.com/hamlet2k/star-controls';
+export const FEEDBACK_URL = 'https://github.com/hamlet2k/star-controls/issues/new';
 
 /** Stable path of the existing browser tool. Saved localStorage / IndexedDB stay on this origin. */
 export const APP_PATH = '/app';

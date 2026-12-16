@@ -73,7 +73,7 @@ const templateValue = (picker) => picker.getAttribute('data-value');
     await lp.goto(landingUrl, { waitUntil: 'networkidle' });
     check(await lp.title().then(title => title.startsWith('Star Controls')), 'landing introduces Star Controls');
     const download = lp.getByTestId('download-windows');
-    check(await download.isVisible() && await download.getAttribute('href') === 'https://github.com/hamlet2k/sc-mapper/releases/latest/download/Star-Controls-setup.exe', 'the new installer is the only download');
+    check(await download.isVisible() && await download.getAttribute('href') === 'https://github.com/hamlet2k/star-controls/releases/latest/download/Star-Controls-setup.exe', 'the new installer is the only download');
     check(await lp.getByTestId('kofi-link').getAttribute('href') === 'https://ko-fi.com/hamlet2k', 'Ko-fi link is present');
     check(await lp.locator('a[href*="/library"], a[href*="SC-Mapper-setup"]').count() === 0, 'no online library or old installer link');
     check(await lp.getByTestId('open-web-version').getAttribute('href') === '/app', 'local preview uses the same origin for browser work');
@@ -1638,14 +1638,14 @@ await page.screenshot({ path: shots + '205-template-author-submit.png' });
   const file = readFileSync(f, 'utf8');
   check(JSON.parse(file).templates[0].author === 'Test Pilot', 'editor export keeps the trimmed author');
   check(JSON.stringify(JSON.parse(file).templates[0].match) === JSON.stringify([{ vendor: '231D', product: '0200' }]), 'new template export links the selected Gladiator, with no unrelated default USB id');
-  const issuePattern = 'https://github.com/hamlet2k/sc-mapper/issues/new**';
+  const issuePattern = 'https://github.com/hamlet2k/star-controls/issues/new**';
   let issueRequest;
   const request = new Promise((resolve) => { issueRequest = resolve; });
   await ctx.route(issuePattern, async (route) => { issueRequest(route.request()); await route.abort(); });
   const [submitted, popup] = await Promise.all([page.waitForEvent('download'), ctx.waitForEvent('page'), te.getByTestId('tpl-submit').click()]);
   const req = await request;
   const issueUrl = req.url();
-  check(issueUrl.startsWith('https://github.com/hamlet2k/sc-mapper/issues/new') && req.frame().page() === popup, 'Submit to feed opens the pre-filled GitHub issue in a new tab (request aborted)');
+  check(issueUrl.startsWith('https://github.com/hamlet2k/star-controls/issues/new') && req.frame().page() === popup, 'Submit to feed opens the pre-filled GitHub issue in a new tab (request aborted)');
   await submitted.saveAs('/tmp/editor-template-submitted.json');
   check(readFileSync('/tmp/editor-template-submitted.json', 'utf8') === file && submitted.suggestedFilename() === d.suggestedFilename(), 'Submit to feed downloads exactly the same template file as Export template');
   const params = new URL(issueUrl).searchParams;
@@ -3332,7 +3332,7 @@ console.log('\nround 9: slot picker in the sidebar, narrow fallback');
 }
 
 // ---- header links: Feedback (GitHub issues), GitHub repo, Support (Ko-fi). Plain links, new tab, no widget script
-const HEADER_LINKS = { feedback: 'https://github.com/hamlet2k/sc-mapper/issues/new', github: 'https://github.com/hamlet2k/sc-mapper', support: 'https://ko-fi.com/hamlet2k' };
+const HEADER_LINKS = { feedback: 'https://github.com/hamlet2k/star-controls/issues/new', github: 'https://github.com/hamlet2k/star-controls', support: 'https://ko-fi.com/hamlet2k' };
 /** href / target / rel / accessible name / visible label / box of each header link, plus whether the title row overflows */
 const headerLinkInfo = (pg) => pg.evaluate((ids) => {
   const row = document.querySelector('header').firstElementChild;
