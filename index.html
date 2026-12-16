@@ -88,26 +88,63 @@
         </div>
         <a class="screen" href="/showcase/throttle.jpg" target="_blank" rel="noopener"><img loading="lazy" width="1100" height="790" src="/showcase/throttle.jpg" alt="The visual editor with actions labeled on the throttle grip" /><span>View full size ↗</span></a>
       </section>
-      <section class="feature reverse" id="curves">
-        <div>
-          <p class="eyebrow">Live axis preview</p>
-          <h2>Fix stick drift before you export.</h2>
-          <p>Take your thumb off the stick. Raise the deadzone just until the output settles at zero. Then move the stick slowly to see how much fine control you still have.</p>
-          <p>Jump from <strong>Strafe Left/Right</strong> to its axis or assign an action from Curves. Adjust inversion, sensitivity, deadzone, and saturation together. Compare the in-game response with your changes as you move.</p>
-          <p>Choose a preset, shape a custom curve, or copy one to another axis. When moving a binding you can take the tuning along.</p>
+      <section class="feature" id="curves">
+        <div class="axis-intro">
+          <div>
+            <p class="eyebrow">Live axis preview</p>
+            <h2>Fix stick drift before you export.</h2>
+          </div>
+          <p>Jump from a binding to its curve or assign an action right from Curves. Try it here with a simulated stick drifting 6% to the right. Raise the deadzone until the output settles at zero. Then move the stick and shape the response.</p>
         </div>
-        <div class="sim demo">
-          <div class="legend"><span>Simulated input <b id="raw">6%</b></span><span>After tuning <b id="result">6%</b></span></div>
-          <svg viewBox="0 0 400 190" role="img" aria-label="Axis response showing a flat center as deadzone increases">
-            <path class="grid" d="M16 11H384M16 53H384M16 95H384M16 137H384M16 179H384M16 11V179M108 11V179M200 11V179M292 11V179M384 11V179"/>
-            <rect id="zone" x="200" y="11" width="0" height="168"/>
-            <path class="original" d="M16 179L384 11"/><path id="response" d="M16 179L384 11"/>
-            <circle id="marker" r="5" cx="211" cy="90"/>
-          </svg>
-          <div class="tools"><label for="deadzone">Deadzone</label><input type="range" id="deadzone" min="0" max="30" value="0"/><output for="deadzone">0%</output></div>
-          <div class="tools"><label for="stick">Stick position</label><input type="range" id="stick" min="-100" max="100" value="6"/><button type="button" id="reset">Reset</button></div>
-          <small id="tip">Try a 6% deadzone to cancel the simulated drift.</small>
+        <div class="sim" aria-label="Interactive joystick curve editor" role="group">
+          <div class="axis-title">
+            <div><strong>Strafe Left/Right</strong> <span>Joystick · X axis</span></div>
+            <button type="button" id="reset">Reset demo</button>
+          </div>
+          <div class="axis-plot">
+            <div class="axis-lines"><span>In game</span><span>Action</span><span>Combined</span></div>
+            <svg id="axis-chart" viewBox="0 0 400 320" role="img" aria-label="Stick input and output with the action curve, in-game response and combined response">
+              <rect id="zone" y="22" height="268"/>
+              <path id="saturated"/>
+              <path class="grid" d="M26 22H374M26 89H374M26 156H374M26 223H374M26 290H374M26 22V290M113 22V290M200 22V290M287 22V290M374 22V290"/>
+              <path class="axis-zero" d="M26 156H374M200 22V290"/>
+              <text x="26" y="14" id="output-label">Output</text>
+              <text x="26" y="308">−100%</text><text x="200" y="308" text-anchor="middle">Input</text><text x="374" y="308" text-anchor="end">100%</text>
+              <path class="original" d="M26 290L374 22"/><path id="action-line"/><path id="response"/>
+              <path id="guides"/><circle id="marker" r="5"/>
+              <text id="reading"></text><g id="handles"></g>
+            </svg>
+            <div class="axis-field"><label for="stick">Stick position</label><input type="range" id="stick" min="-100" max="100" value="6"/><output for="stick">6%</output></div>
+            <small id="tip">Try a 6% deadzone to cancel the simulated drift.</small>
+          </div>
+          <div class="axis-settings">
+            <div class="axis-meters">
+              <div>Input<i></i><b id="raw"></b></div>
+              <div>Tuned input<i></i><b id="tuned"></b></div>
+              <div>In game<i></i><b id="game-output"></b></div>
+              <div>After export<i></i><b id="result"></b></div>
+            </div>
+            <div class="axis-buttons" role="group" aria-label="Inversion">
+              <button data-direction="normal">Normal (default)</button><button data-direction="invert">Inverted</button>
+            </div>
+            <div class="axis-field"><label for="deadzone">Deadzone</label><input type="range" id="deadzone" min="0" max="99" value="0"/><input aria-label="Deadzone value" id="deadzone-value" type="number" min="0" max="0.99" step="0.01"/></div>
+            <div class="axis-field"><label for="saturation">Saturation</label><input type="range" id="saturation" min="1" max="100" value="100"/><input aria-label="Saturation value" id="saturation-value" type="number" min="0.01" max="1" step="0.01"/></div>
+            <div class="axis-buttons" role="group" aria-label="Response">
+              <button data-mode="linear">Linear</button><button data-mode="exponent">Exponent</button><button data-mode="custom">Custom curve</button>
+            </div>
+            <div id="exponential" hidden>
+              <div class="axis-field"><label for="exponent">Exponent</label><input id="exponent" type="range" min="0.5" max="4" step="0.05" value="1.5"/><input aria-label="Custom exponent" id="exponent-value" type="number" min="0.5" max="4" step="0.05"/></div>
+              <div class="axis-buttons" id="presets" role="group" aria-label="Exponent presets"></div>
+              <small id="feel"></small>
+            </div>
+            <div id="custom" hidden>
+              <div class="point-title">Points (in → out) <button id="add-point">+ Point</button></div>
+              <div id="points"></div>
+              <small>Drag the cyan points or edit their values. Changes mirror across the center.</small>
+            </div>
+          </div>
         </div>
+        <p class="axis-footer">In the desktop app, move your own stick to compare the in-game response with your changes. Copy a custom curve to another axis or take the tuning along when you move a binding.</p>
       </section>
       <section class="feature">
         <div>

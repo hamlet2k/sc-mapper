@@ -20,6 +20,43 @@ try{
  await page.locator('.launcher').click();assert.ok(await page.locator('.panel').isVisible());
  await page.locator('#deadzone').fill('6');assert.equal(await page.locator('#result').innerText(),'0%');
  await page.locator('#stick').fill('-53');assert.equal(await page.locator('#result').innerText(),'-50%');
+ const check = async (id,value) => assert.equal(await page.locator('#'+id).innerText(),value,id);
+ await page.locator('#saturation').fill('80');
+ await page.locator('#stick').fill('43');
+ await check('tuned','50%');
+ await check('game-output','43%');
+ await page.locator('[data-mode=exponent]').click();
+ await page.locator('[data-preset="2"]').click();
+ await check('result','25%');
+ await page.locator('#exponent-value').fill('3');
+ await check('result','13%');
+ await page.locator('#exponent').fill('1');
+ await check('result','50%');
+ await page.locator('[data-direction=invert]').click();
+ await check('result','-50%');
+ await page.locator('[data-mode=custom]').click();
+ await page.getByLabel('Point 2 output slider').fill('0.33');
+ await check('result','-33%');
+ await page.getByLabel('Point 2 output',{exact:true}).fill('0.60');
+ await check('result','-60%');
+ await page.locator('#add-point').click();
+ assert.equal(await page.locator('.axis-point').count(),4);
+ await page.getByLabel('Remove point 1',{exact:true}).click();
+ await page.locator('#axis-chart').scrollIntoViewIfNeeded();
+ const point = await page.locator('#handles g').nth(1).boundingBox();
+ await page.mouse.move(point.x+point.width/2,point.y+point.height/2);
+ await page.mouse.down();
+ await page.mouse.move(point.x+point.width/2,point.y+point.height/2-35,{steps:8});
+ assert.ok(parseFloat(await page.getByLabel('Point 2 output',{exact:true}).inputValue())<0.5);
+ await page.mouse.up();
+ await page.locator('#stick').fill('-100');
+ await check('result','100%');
+ await page.locator('#stick').fill('43');
+ for(const width of [1360,390,320,820,1024]) {
+   await page.setViewportSize({width,height:900});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+   if(width===1360||width===390) await page.locator('.sim').screenshot({path:'.tmp/axis-'+width+'.png',style:'header{visibility:hidden}'});
+ }
  await page.locator('#curves').screenshot({path:'.tmp/curvedemo.png'});
  await page.locator('#reset').click();assert.equal(await page.locator('#result').innerText(),'6%');
  for(const detail of await page.locator('details').all()){await detail.locator('summary').click();assert.ok(await detail.locator('p').isVisible())}

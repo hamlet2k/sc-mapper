@@ -1,0 +1,76 @@
+#curves { display:block }
+.axis-intro, .sim { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0 5%; align-items:center }
+#curves .axis-intro > p { margin-top:0 }
+.sim {
+  margin-top:32px; padding:clamp(16px,2.6vw,32px); align-items:start;
+  font: 500 14px/1.45 "Segoe UI",system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+  background:linear-gradient(130deg,#112436,#0c1421); --purple:#c19dff; --gold:#ffcd62;
+}
+.axis-title, .point-title { display:flex; justify-content:space-between; align-items:center; gap:10px }
+.axis-title { grid-column:1/-1; border-bottom:1px solid #304659; padding-bottom:16px; margin-bottom:20px }
+.axis-title strong { font-size:18px }
+.axis-title span { margin-left:12px; color:var(--muted) }
+.sim button, .sim input[type=number] {
+  font:inherit; border-radius:6px; color:inherit; background:#122232; border:1px solid #345062; padding:7px 10px; min-width:0;
+}
+.sim button:hover, .sim button[aria-pressed=true] { color:var(--cyan); border-color:var(--cyan); background:#163448 }
+.sim button:disabled { opacity:.3; cursor:default }
+#reset { flex:none }
+.sim small { display:block; font-size:13px; color:var(--muted); margin-top:9px }
+.axis-lines { display:flex; justify-content:center; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:var(--cyan) }
+.axis-lines span::before { content:""; display:inline-block; width:16px; border-top:2px solid; margin-right:6px; vertical-align:middle }
+.axis-lines span:first-child { color:var(--gold) }
+.axis-lines span:first-child::before { border-top-style:dashed }
+.axis-lines span:last-child { color:var(--purple) }
+#axis-chart { display:block; width:100%; max-height:390px; margin:9px auto; fill:none; stroke:#2c4355; overflow:visible }
+#axis-chart text { font: 500 12px "Segoe UI",sans-serif; stroke:none; fill:var(--muted) }
+#axis-chart #reading { font-weight:700; fill:white; stroke:#0c1725; paint-order:stroke; stroke-width:3px }
+.axis-zero { stroke:#577189 }
+#zone { fill:#5cdbff1a; stroke:none }
+#saturated { fill:#be94ff18; stroke:none }
+#action-line { stroke:var(--cyan); stroke-width:2.3 }
+#response { stroke:var(--purple); stroke-width:2.5 }
+.original { stroke:var(--gold); stroke-dasharray:4 4; stroke-width:1.6 }
+#guides { stroke:#acbfd0; stroke-dasharray:3 3 }
+#marker { fill:white; stroke:#13b1d6; stroke-width:2 }
+#handles g { touch-action:none; cursor:grab }
+#handles g:active { cursor:grabbing }
+#handles circle:last-child { fill:var(--cyan); stroke:#092236; stroke-width:1.5 }
+.axis-field, .axis-meters div, .axis-point { display:grid; grid-template-columns: 7.3em minmax(0,1fr) 5em; align-items:center; gap:10px; margin-top:10px }
+.sim input[type=range] { width:100%; min-width:0; accent-color:var(--cyan); height:28px; margin:0; cursor:pointer }
+.sim input[type=number] { background:#091522; padding:5px; width:100%; text-align:center }
+.sim output, .axis-meters b { text-align:right; font-weight:600 }
+.axis-meters { padding:7px 15px; border-radius:9px; background:#081420; border:1px solid #263b4c }
+.axis-meters div { grid-template-columns:7em 1fr 4em; margin:7px 0 }
+.axis-meters div:nth-child(2), .sim output { color:var(--cyan) }
+.axis-meters div:nth-child(3) { color:var(--gold) }
+.axis-meters div:nth-child(4) { color:var(--purple) }
+.axis-meters i { position:relative; height:5px; border-radius:3px; background:#304659 }
+.axis-meters i::before, .axis-meters i::after { content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); height:12px; width:1px; background:#718396 }
+.axis-meters i::after { left:var(--at); height:13px; width:4px; border-radius:2px; background:currentColor }
+.axis-buttons { display:flex; gap:5px; margin:19px 0 12px }
+.axis-buttons button { flex:1 1 auto; padding:8px 5px }
+#presets { margin-top:12px }
+#presets button { color:var(--cyan) }
+#presets [data-preset="0.5"] { color:var(--gold) }
+#presets [data-preset="1"] { color:#8ae3c5 }
+#presets [aria-pressed=true] { border-color:currentColor; background:#233e54 }
+.axis-point { grid-template-columns:4.7em auto 4.7em 1fr 2.3em; gap:6px }
+.axis-point button { padding:5px }
+@media(max-width:900px) {
+  .axis-intro, .sim { grid-template-columns:minmax(0,1fr); row-gap:18px }
+  .axis-title { margin:0 }
+  .axis-title span { display:block; margin:0 }
+  #axis-chart { max-height:320px }
+}
+@media(max-width:480px) {
+  .sim { font-size:13px; padding:12px }
+  .axis-title strong { font-size:15px }
+  .axis-lines { gap:8px; font-size:12px }
+  .axis-lines span::before { width:9px; margin-right:4px }
+  .axis-field, .axis-meters div { gap:6px }
+  .axis-meters { padding-inline:9px }
+  .axis-point { gap:4px; grid-template-columns:4.3em auto 4.3em 1fr 2em }
+  .axis-buttons button { padding-inline:3px }
+}

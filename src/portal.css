@@ -118,12 +118,6 @@ button, summary { cursor: pointer }
 button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px }
 .tools button { padding: 7px 12px; border: 1px solid #37566b; border-radius: 6px; background: #162737; color: white; font: inherit }
 .tools button:hover { border-color: var(--cyan) }
-.sim { padding: clamp(16px, 2.7vw, 35px); background: linear-gradient(130deg,#112436,#0c1421) }
-.sim svg { width: 100%; margin-top: 20px; fill: none; stroke: #2c4355 }
-#zone { fill: #5cdbff19; stroke: none }
-#response { stroke: var(--cyan); stroke-width: 2.3 }
-.original { stroke: #ffcd62; stroke-dasharray: 4 4; stroke-width: 1.5 }
-#marker { fill: #efffff; stroke: #13b1d6; stroke-width: 2 }
 .steps ol { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6%; padding: 0; margin: 30px 0 0; counter-reset: step }
 .steps li { counter-increment: step }
 .steps li::before { content: "0"counter(step); font: 600 14px Consolas, monospace; color: var(--cyan); letter-spacing: .12em }
