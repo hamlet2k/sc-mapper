@@ -131,6 +131,7 @@ export default function App() {
   useEffect(() => saveAppSettings(appSettings), [appSettings]);
   const { highlight: highlightOn, scroll: scrollOn, internal: showInternal } = appSettings;
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [showDesktopBanner, setShowDesktopBanner] = useState(true);
   /** "Axis settings & curves" open for one joystick / gamepad slot (Devices view) */
   const [axisFor, setAxisFor] = useState<{ slot: 'js' | 'gp'; instance: number } | null>(null);
   const [selGroup, setSelGroup] = useState<string | null>(null);
@@ -889,6 +890,28 @@ export default function App() {
   return (
     <div className="relative flex h-full flex-col">
       <div className="scanline" />
+      {showDesktopBanner && (
+        <div className="relative flex shrink-0 items-center gap-2 border-b border-hud/40 bg-linear-to-r from-[#0a2033] via-[#10344a] to-[#0a2033] px-2 py-2 sm:gap-4 sm:px-5 sm:py-3 print:hidden">
+          <a href="https://starcontrols.app/" target="_blank" rel="noopener noreferrer" data-testid="desktop-banner"
+            aria-label="Try the new Star Controls desktop app for Windows (opens in a new tab)"
+            className="group flex min-w-0 flex-1 items-center justify-center gap-5 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hud">
+            <img src="/favicon.svg" width="42" height="42" alt="" className="hidden lg:block" />
+            <div className="hidden sm:block">
+              <strong className="block font-display text-xl font-bold leading-tight text-white">Try Star Controls for Windows</strong>
+              <span className="hidden text-sm text-slate-200 md:block">Tune axes live and export your changes from the cockpit.</span>
+            </div>
+            <span className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md bg-hud px-2 py-2 text-center text-sm font-bold text-void shadow-lg transition group-hover:bg-hud2 sm:flex-none sm:px-5">
+              <span className="sm:hidden">Try Star Controls for Windows</span>
+              <span className="hidden sm:inline">See the new desktop app</span>
+              <span aria-hidden="true">↗</span>
+            </span>
+          </a>
+          <button type="button" aria-label="Dismiss desktop app banner" onClick={() => setShowDesktopBanner(false)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded text-slate-300 hover:bg-hud/10 hover:text-hud2 focus-visible:outline-2 focus-visible:outline-hud">
+            <Ico name="close" className="h-5 w-5" />
+          </button>
+        </div>
+      )}
       {/* ---------------- header: title, then the views (first class) ---------------- */}
       <header className="relative z-30 border-b border-edge bg-panel/80 backdrop-blur">
         <div className="flex items-center gap-2 px-3 pb-1.5 pt-2.5 sm:gap-3 sm:px-5">

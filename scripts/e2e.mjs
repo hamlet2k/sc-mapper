@@ -83,6 +83,11 @@ const templateValue = (picker) => picker.getAttribute('data-value');
     check(new URL(lp.url()).pathname.replace(/\/$/, '') === '/app' && await lp.getByTestId('app-title').isVisible(), 'Open the web version loads the tool at /app');
 
     check(!await lp.getByText(/sign in|profile library/i).count(), 'legacy editor has no account controls');
+    const banner = lp.getByTestId('desktop-banner');
+    check(await banner.isVisible() && await banner.getAttribute('href') === 'https://starcontrols.app/' &&
+      await banner.getAttribute('target') === '_blank', 'the legacy banner leads directly to Star Controls in a new tab');
+    await lp.getByRole('button', { name: 'Dismiss desktop app banner' }).click();
+    check(!await banner.isVisible(), 'dismissing the banner keeps the editor open');
     const windowsLink = lp.getByTestId('windows-app-link');
     check(await windowsLink.isVisible() && await windowsLink.getAttribute('href') === '/' && await windowsLink.getAttribute('target') === '_blank', 'browser editor offers the Windows page in a separate tab');
 
