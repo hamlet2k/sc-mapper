@@ -72,7 +72,7 @@
         <div>
           <p class="eyebrow">MFD displays</p>
           <h2 id="mfd-heading">Map a button. See its label.</h2>
-          <p>Star Controls builds your MFD display from your bindings. Assign Landing Gear to a button and the label appears beside it. Change the action and the label updates automatically. No layout to draw or maintain.</p>
+          <p>Every supported MFD comes with a built-in layout. Just map your buttons and Star Controls puts each action beside the right button on screen. Change a binding and its label updates automatically.</p>
           <div class="mfd-binding">
             <label>Panel<select id="mfd-layout">
               <option value="apache">Total Controls Apache MPD</option>
@@ -114,6 +114,15 @@
           </div>
           <div class="tools"><label for="mfd-opacity">Background</label><input id="mfd-opacity" type="range" min="0" max="100" step="5" value="0" aria-label="MFD background opacity" /><output for="mfd-opacity">0%</output></div>
           <small>Sample bindings only. In the app, fit the panel to a dedicated screen or float it over the game. Press a physical button to highlight its action.</small>
+        </div>
+        <div class="mfd-gallery" role="group" aria-labelledby="mfd-gallery-title">
+          <h3 id="mfd-gallery-title">Built-in layouts for your hardware</h3>
+          <div class="gear">
+            <div><img loading="lazy" width="490" height="516" src="/showcase/mfd-apache.png" alt="Apache bezel with simulated bindings" /><span>Total Controls Apache MPD</span></div>
+            <div><img loading="lazy" width="490" height="516" src="/showcase/mfd-carrier.png" alt="CarrierAce bezel with simulated bindings" /><span>WINWING CarrierAce MFD</span></div>
+            <div><img loading="lazy" width="490" height="516" src="/showcase/mfd-cougar.png" alt="Cougar bezel with simulated bindings" /><span>Thrustmaster Cougar MFD</span></div>
+            <div><img loading="lazy" width="490" height="516" src="/showcase/mfd-ddi.png" alt="FMP18 DDI bezel with simulated bindings" /><span>MOZA FMP18 DDI</span></div>
+          </div>
         </div>
       </section>
       <section class="feature reverse" id="hardware">

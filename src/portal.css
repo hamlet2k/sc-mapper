@@ -127,6 +127,12 @@ kbd { display: inline-block; font: bold 14px monospace; background: #162637; col
 .space::before { inset: 0; background-image: radial-gradient(1px 1px at 29px 18px,#fff,transparent),radial-gradient(1.2px 1.2px at 43px 47px,#d5dbff,transparent),radial-gradient(1px 1px at 89px 24px,#fff,transparent); background-size: 53px 73px, 171px 133px, 129px 113px }
 .space::after { width: 140%; aspect-ratio: 1; top: 56%; left: -58%; border-radius: 50%; box-shadow: 0 -1px 3px #fff, 0 -6px 20px #45e1ff9e, 0 -23px 66px #2179ff88; background: radial-gradient(circle at 56% 58%,#030610 45%,#144476 69%,#8eeeff 73%); transform: rotate(12deg) }
 .panel { width: 77%; height: auto; opacity: .85 }
+#mfd { row-gap:40px }
+.mfd-gallery { grid-column:1/-1; order:3; text-align:center }
+.mfd-gallery h3 { margin:0 0 18px; font-size:20px }
+.mfd-gallery .gear { background:none }
+.mfd-gallery .gear div { font:500 clamp(14px,1.3vw,17px)/1.35 "Segoe UI",system-ui,sans-serif; color:#deeffc; text-wrap:balance }
+.mfd-gallery .gear img { width:100%; height:auto; max-width:245px; margin-bottom:6px }
 .mfd-demo {
   aspect-ratio: 1;
   --tint: var(--trim);

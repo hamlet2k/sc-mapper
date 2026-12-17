@@ -6,6 +6,10 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  const url=process.argv[2]||'http://127.0.0.1:4191/';
  await page.goto(url);
+ const photos=page.locator('#mfd .mfd-gallery img');
+ assert.deepEqual(await photos.evaluateAll(imgs=>imgs.map(img=>img.getAttribute('src'))),
+   ['apache','carrier','cougar','ddi'].map(id=>'/showcase/mfd-'+id+'.png'));
+ assert.equal(await page.locator('#mfd-layout option').count(),5);
  for (const href of ['https://github.com/hamlet2k/star-controls','https://ko-fi.com/hamlet2k']) {
    const link = page.locator('header a[href="'+href+'"]');
    assert.ok(await link.getAttribute('aria-label'));
@@ -18,6 +22,9 @@ try{
    assert.ok(await page.locator('header nav').evaluate(n=>n.scrollWidth<=n.clientWidth+1), 'header fit '+width);
    await page.setViewportSize({width,height:800});
    await page.evaluate(()=>Promise.all([...document.images].map(i=>{i.loading='eager';return i.decode()})));
+   const rows=await photos.evaluateAll(imgs=>imgs.map(img=>Math.round(img.getBoundingClientRect().top)));
+   assert.equal(new Set(rows).size,width<=800?2:1);
+   if(width===1360||width===390) await page.locator('.mfd-gallery').screenshot({path:'.tmp/mfd-gallery-'+width+'.png',style:'header{visibility:hidden}'});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    await page.evaluate(()=>window.scrollTo(0,0));
    if(width===1360||width===390)await page.screenshot({path:'.tmp/showcase-'+width+'.png'});
