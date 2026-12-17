@@ -66,7 +66,6 @@ footer { justify-content: space-between; font-size: 13px; color: #8fa4b7; paddin
   figcaption { font-size: 10px; letter-spacing: .08em }
 }
 @media (max-width: 374px) {
-  nav a:last-child { display: none }
   .download { font-size: 15px }
 }
 
@@ -74,6 +73,10 @@ html { scroll-padding-top: 80px }
 header { position: sticky; top: 0; z-index: 5; background: #080e17f5; backdrop-filter: blur(18px) }
 nav { min-height: 70px }
 .nav-download { display: inline-flex; gap: 9px; align-items: center; color: var(--cyan); border: 1px solid #5cdbff65; border-radius: 7px; padding: 8px 14px }
+.nav-links { display: flex; align-items: center; gap: 2px }
+.nav-links a { display: grid; place-items: center; width: 34px; height: 36px; border-radius: 6px }
+.nav-links a:hover, .nav-links a:focus-visible { background: #143246 }
+.nav-links svg { width: 20px; height: 20px }
 .nav-download:hover { background: #143246 }
 .nav-download svg { width: 15px; height: 15px; fill: currentColor; stroke: none }
 .download { display: inline-flex }
@@ -169,7 +172,12 @@ footer p { flex: 1; min-width: min(370px,100%) }
   .tools { gap: 8px; font-size: 13px }
   .legend { gap: 6px; font-size: 12px }
 }
-@media(max-width: 390px) { nav a[href="#tour"] { display: none } }
+@media(max-width: 485px) { nav a[href="#tour"] { display: none } }
+@media(max-width: 405px) {
+  nav { width: 94%; gap: 6px }
+  nav .nav-download { font-size: 0; gap: 0; padding: 10px }
+  .nav-links { gap: 0 }
+}
 @media(prefers-reduced-motion:no-preference) {
   html { scroll-behavior: smooth }
   .diagram circle { animation: glow 3s ease-in-out 2; transform-box: fill-box; transform-origin: center }
