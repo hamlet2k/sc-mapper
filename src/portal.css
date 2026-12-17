@@ -128,7 +128,7 @@ kbd { display: inline-block; font: bold 14px monospace; background: #162637; col
 .space::after { width: 140%; aspect-ratio: 1; top: 56%; left: -58%; border-radius: 50%; box-shadow: 0 -1px 3px #fff, 0 -6px 20px #45e1ff9e, 0 -23px 66px #2179ff88; background: radial-gradient(circle at 56% 58%,#030610 45%,#144476 69%,#8eeeff 73%); transform: rotate(12deg) }
 .panel { width: 77%; height: auto; opacity: .85 }
 .mfd-demo {
-  aspect-ratio: 1.16;
+  aspect-ratio: 1;
   --tint: var(--trim);
   --core: color-mix(in srgb,var(--tint) 18%,#05080e);
   --outer: color-mix(in srgb,var(--tint) 5%,#03050a);
@@ -137,16 +137,30 @@ kbd { display: inline-block; font: bold 14px monospace; background: #162637; col
 }
 .mfd-demo[data-theme="mirai"] { --tint:#2983cf }
 .mfd-demo[data-theme="argo"] { --tint:#4a959d }
-.mfd-demo svg { width:82%; height:auto; text-anchor:middle; font:23px Consolas,monospace }
+.mfd-demo svg { width:96%; height:auto; text-anchor:middle; font:23px Consolas,monospace }
 .mfd-demo .backdrop { opacity:var(--mfd-opacity,0) }
 .mfd-demo text { fill:color-mix(in srgb,var(--accent) 30%,white); stroke:none; pointer-events:none; filter:drop-shadow(0 1px 3px #000) }
 .mfd-demo .ref { font-size:18px; letter-spacing:1px; fill:var(--accent) }
 .mfd-demo[data-theme="mirai"] .ref { fill:var(--highlight) }
-#mfd-caption { font-weight:bold; font-size:36px }
-#mfd-keys > g { stroke:var(--trim); stroke-width:2.3; fill:url(#mfd-key); fill-opacity:calc(.45 + .55 * var(--mfd-opacity,0)) }
+#mfd-hub .ref { font-size:22px }
+#mfd-control { fill:var(--highlight) }
+#mfd-readout { font-weight:600 }
+#mfd-keys > g, #mfd-dials { stroke:var(--trim); stroke-width:2.3; fill:url(#mfd-key); fill-opacity:calc(.45 + .55 * var(--mfd-opacity,0)) }
+#mfd-keys > g { cursor:pointer }
+#mfd-keys .key-ref { font-size:14px; fill:var(--accent) }
 #mfd-keys text { fill-opacity:1 }
-#mfd-keys > g:hover { stroke:var(--highlight); fill:color-mix(in srgb,var(--highlight) 20%,#0a0a0e); fill-opacity:1 }
-.mfd-choices h3 { font-size:16px; margin:24px 0 12px }
+#mfd-keys > g:hover, #mfd-keys .selected { stroke:var(--highlight); fill:color-mix(in srgb,var(--highlight) 22%,#0a0a0e); fill-opacity:1 }
+#mfd-keys .selected { stroke-width:5 }
+#mfd-keys .selected text { fill:var(--highlight) }
+.mfd-binding { display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; margin-top:22px }
+.mfd-binding label { font-size:14px; font-weight:500; min-width:0 }
+.mfd-binding label:first-child { grid-column:1/-1 }
+.mfd-binding select { display:block; width:100%; margin-top:5px; padding:9px; border:1px solid #37566b; border-radius:6px; background:#0c1725; color:white; font:inherit; cursor:pointer }
+.mfd-binding select:is(:focus-visible,:hover) { border-color:var(--cyan) }
+#mfd-action { color:var(--cyan) }
+#mfd .mfd-hint, #mfd .mfd-choices p { font-size:14px; line-height:1.45; margin:10px 0 0 }
+.mfd-choices h3 { font-size:16px; margin:22px 0 0 }
+#mfd .mfd-choices p { margin:4px 0 12px }
 #mfd-themes { display:flex; flex-wrap:wrap; gap:6px }
 #mfd-themes button {
   display:inline-flex; gap:7px; align-items:center; padding:7px 10px;
@@ -160,8 +174,13 @@ kbd { display: inline-block; font: bold 14px monospace; background: #162637; col
   #mfd > div:first-child { display:contents }
   #mfd { gap:16px }
   #mfd .mfd-choices { order:2 }
+  #mfd .mfd-binding, #mfd .mfd-hint { margin:0 }
+  .mfd-binding select { min-height:42px; font-size:16px; padding:6px }
   #mfd .mfd-choices h3, #mfd p:not(.eyebrow), #mfd .eyebrow + h2 { margin-top:0 }
   #mfd-themes button { min-height:40px }
+}
+@media (max-width:374px) {
+  .mfd-binding { grid-template-columns:1fr }
 }
 .launcher { background: #0a182a; border: 0; padding: 0; border-radius: 9px }
 .launcher img { display: block }

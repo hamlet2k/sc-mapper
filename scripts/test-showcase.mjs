@@ -33,8 +33,47 @@ try{
  const themes=page.locator('#mfd-themes button');
  assert.equal(await themes.count(),19);
  const paths=()=>page.locator('#mfd-keys > g > path').evaluateAll(list=>list.map(el=>el.getAttribute('d')));
+ const layout=page.locator('#mfd-layout');
+ const input=page.locator('#mfd-input');
+ const action=page.locator('#mfd-action');
+ const selected=page.locator('#mfd-keys .selected');
+ const text=el=>el.locator('text').allTextContents();
+ await page.setViewportSize({width:1360,height:900});
+ for(const [id,count] of Object.entries({apache:36,carrier:47,cougar:28,ddi:27,ampcd:29})){
+   await layout.selectOption(id);
+   assert.equal((await paths()).length,count);
+   assert.equal(await input.locator('option').count(),count);
+   assert.equal(await action.inputValue(),'Landing gear');
+   assert.deepEqual(await text(selected),['LANDING','GEAR']);
+   assert.equal(await page.locator('#mfd-keys > g').evaluateAll(keys=>keys.every(k=>{
+     const face=k.querySelector('g');
+     const box=face.firstElementChild.getBBox();
+     return [...face.querySelectorAll('text')].every(t=>{
+       const b=t.getBBox();
+       return b.x>=box.x && b.y>=box.y && b.x+b.width<=box.x+box.width && b.y+b.height<=box.y+box.height;
+     });
+   })),true,id+' labels fit');
+   await page.locator('#mfd').screenshot({path:'.tmp/mfd-'+id+'.png',style:'header{visibility:hidden}'});
+   const before=await paths();
+   await page.locator('#mfd-keys [data-input="button2"] rect').click();
+   assert.equal(await input.inputValue(),'button2');
+   await action.selectOption('Headlights');
+   assert.equal(await selected.getAttribute('data-input'),'button2');
+   assert.deepEqual(await text(selected),['HEADLIGHTS']);
+   assert.deepEqual(await text(page.locator('#mfd-readout')),['HEADLIGHTS']);
+   assert.deepEqual(await paths(),before);
+   await input.selectOption('button1');
+   assert.equal(await action.inputValue(),'Landing gear');
+ }
+ await layout.selectOption('carrier');
+ await input.selectOption('button2');
+ assert.equal(await action.inputValue(),'Headlights');
+ await layout.selectOption('apache');
+ await input.selectOption('x');
+ await action.selectOption('Pitch');
+ assert.equal(await selected.getAttribute('data-input'),'x');
+ await input.selectOption('button1');
  const geometry=await paths();
- assert.equal(geometry.length,28);
  const colors=new Set();
  await page.locator('#mfd-opacity').fill('35');
  for(const theme of await themes.all()){
@@ -42,10 +81,14 @@ try{
    assert.equal(await theme.getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('#mfd-themes [aria-pressed="true"]').count(),1);
    assert.deepEqual(await paths(),geometry);
-   colors.add(await page.locator('#mfd-keys > g').first().evaluate(el=>getComputedStyle(el).stroke));
+   colors.add(await page.locator('#mfd-keys > g:not(.selected)').first().evaluate(el=>getComputedStyle(el).stroke));
    assert.equal(await page.locator('#mfd-opacity').inputValue(),'35');
  }
  assert.equal(colors.size,19);
+ const lastTheme=await page.locator('.mfd-demo').getAttribute('data-theme');
+ await layout.selectOption('carrier');
+ assert.equal(await page.locator('.mfd-demo').getAttribute('data-theme'),lastTheme);
+ assert.equal(await page.locator('#mfd-opacity').inputValue(),'35');
  await themes.filter({hasText:'Drake'}).click();
  assert.equal(await page.locator('#mfd-caption').textContent(),'DRAKE');
  await page.locator('#mfd').screenshot({path:'.tmp/mfd-drake.png',style:'header{visibility:hidden}'});
