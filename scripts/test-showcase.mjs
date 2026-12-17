@@ -30,9 +30,30 @@ try{
  await page.locator('#tour').scrollIntoViewIfNeeded();
  await page.locator('#tour').screenshot({path:'.tmp/demo.png'});
  await page.locator('#opacity').fill('43');assert.equal(await page.locator('.panel').evaluate(e=>getComputedStyle(e).opacity),'0.43');
+ const themes=page.locator('#mfd-themes button');
+ assert.equal(await themes.count(),19);
+ const paths=()=>page.locator('#mfd-keys > g > path').evaluateAll(list=>list.map(el=>el.getAttribute('d')));
+ const geometry=await paths();
+ assert.equal(geometry.length,28);
+ const colors=new Set();
+ await page.locator('#mfd-opacity').fill('35');
+ for(const theme of await themes.all()){
+   await theme.click();
+   assert.equal(await theme.getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('#mfd-themes [aria-pressed="true"]').count(),1);
+   assert.deepEqual(await paths(),geometry);
+   colors.add(await page.locator('#mfd-keys > g').first().evaluate(el=>getComputedStyle(el).stroke));
+   assert.equal(await page.locator('#mfd-opacity').inputValue(),'35');
+ }
+ assert.equal(colors.size,19);
+ await themes.filter({hasText:'Drake'}).click();
+ assert.equal(await page.locator('#mfd-caption').textContent(),'DRAKE');
+ await page.locator('#mfd').screenshot({path:'.tmp/mfd-drake.png',style:'header{visibility:hidden}'});
  for(const value of [0,35,100,0]) {
    await page.locator('#mfd-opacity').fill(String(value));
-   assert.deepEqual(await page.locator('.mfd-demo img').evaluateAll(imgs=>imgs.map(img=>getComputedStyle(img).opacity)),[String(value/100),'1']);
+   assert.equal(await page.locator('.mfd-demo .backdrop').evaluate(el=>getComputedStyle(el).opacity),String(value/100));
+   assert.equal(await page.locator('#mfd-keys text').first().evaluate(el=>getComputedStyle(el).fillOpacity),'1');
+   assert.equal(await page.locator('.mfd-demo').getAttribute('data-theme'),'drake');
    assert.equal(await page.locator('output[for="mfd-opacity"]').innerText(),value+'%');
    assert.equal(await page.locator('#opacity').inputValue(),'43');
  }

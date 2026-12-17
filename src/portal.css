@@ -127,9 +127,42 @@ kbd { display: inline-block; font: bold 14px monospace; background: #162637; col
 .space::before { inset: 0; background-image: radial-gradient(1px 1px at 29px 18px,#fff,transparent),radial-gradient(1.2px 1.2px at 43px 47px,#d5dbff,transparent),radial-gradient(1px 1px at 89px 24px,#fff,transparent); background-size: 53px 73px, 171px 133px, 129px 113px }
 .space::after { width: 140%; aspect-ratio: 1; top: 56%; left: -58%; border-radius: 50%; box-shadow: 0 -1px 3px #fff, 0 -6px 20px #45e1ff9e, 0 -23px 66px #2179ff88; background: radial-gradient(circle at 56% 58%,#030610 45%,#144476 69%,#8eeeff 73%); transform: rotate(12deg) }
 .panel { width: 77%; height: auto; opacity: .85 }
-.mfd-demo { aspect-ratio: 1.16 }
-.mfd-demo img { grid-area: 1 / 1; width: 82%; height: auto }
-.mfd-demo img:first-child { opacity: var(--mfd-opacity, 0) }
+.mfd-demo {
+  aspect-ratio: 1.16;
+  --tint: var(--trim);
+  --core: color-mix(in srgb,var(--tint) 18%,#05080e);
+  --outer: color-mix(in srgb,var(--tint) 5%,#03050a);
+  --key-top: color-mix(in srgb,var(--tint) 23%,#080b12);
+  --key-bottom: color-mix(in srgb,var(--tint) 12%,#04070d);
+}
+.mfd-demo[data-theme="mirai"] { --tint:#2983cf }
+.mfd-demo[data-theme="argo"] { --tint:#4a959d }
+.mfd-demo svg { width:82%; height:auto; text-anchor:middle; font:23px Consolas,monospace }
+.mfd-demo .backdrop { opacity:var(--mfd-opacity,0) }
+.mfd-demo text { fill:color-mix(in srgb,var(--accent) 30%,white); stroke:none; pointer-events:none; filter:drop-shadow(0 1px 3px #000) }
+.mfd-demo .ref { font-size:18px; letter-spacing:1px; fill:var(--accent) }
+.mfd-demo[data-theme="mirai"] .ref { fill:var(--highlight) }
+#mfd-caption { font-weight:bold; font-size:36px }
+#mfd-keys > g { stroke:var(--trim); stroke-width:2.3; fill:url(#mfd-key); fill-opacity:calc(.45 + .55 * var(--mfd-opacity,0)) }
+#mfd-keys text { fill-opacity:1 }
+#mfd-keys > g:hover { stroke:var(--highlight); fill:color-mix(in srgb,var(--highlight) 20%,#0a0a0e); fill-opacity:1 }
+.mfd-choices h3 { font-size:16px; margin:24px 0 12px }
+#mfd-themes { display:flex; flex-wrap:wrap; gap:6px }
+#mfd-themes button {
+  display:inline-flex; gap:7px; align-items:center; padding:7px 10px;
+  border:1px solid #294154; border-radius:6px; background:#0c1725; color:#dde9f3;
+  font-family:inherit; font-size:14px; font-weight:500; line-height:1.3; min-height:34px;
+}
+#mfd-themes button::before { content:""; background:var(--swatch); border-radius:50%; width:9px; height:9px }
+#mfd-themes button:hover, #mfd-themes button[aria-pressed="true"] { border-color:var(--swatch); color:white }
+#mfd-themes button[aria-pressed="true"] { background:color-mix(in srgb,var(--swatch) 17%,#0c1725) }
+@media (max-width:800px) {
+  #mfd > div:first-child { display:contents }
+  #mfd { gap:16px }
+  #mfd .mfd-choices { order:2 }
+  #mfd .mfd-choices h3, #mfd p:not(.eyebrow), #mfd .eyebrow + h2 { margin-top:0 }
+  #mfd-themes button { min-height:40px }
+}
 .launcher { background: #0a182a; border: 0; padding: 0; border-radius: 9px }
 .launcher img { display: block }
 .demo small { font-size: 13px; display: block; margin-top: 14px; color: var(--muted) }

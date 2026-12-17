@@ -71,18 +71,34 @@
       <section class="feature reverse" id="mfd" aria-labelledby="mfd-heading">
         <div>
           <p class="eyebrow">MFD displays</p>
-          <h2 id="mfd-heading">Just the bezel? Put the labels over your game.</h2>
-          <p>See what each button does without fitting a screen behind your MFD. Drag the panel over Star Citizen and turn down its background opacity. Your view stays clear between the buttons.</p>
-          <p>Press a physical button to highlight its action. Each panel remembers its own position, size and opacity, so you can keep one over the game and fit another to a dedicated screen.</p>
-          <p>Layouts include the Thrustmaster Cougar, WINWING CarrierAce, Total Controls Apache MPD and MOZA FMP18 DDI and AMPCD.</p>
+          <h2 id="mfd-heading">Your bindings, in your ship’s colors.</h2>
+          <p>Board a ship and your MFDs can match its manufacturer. Star Controls follows the ship channel in your game log and returns to standard colors when you leave.</p>
+          <p>Fit the labels to a dedicated screen or float them over the game. Each panel remembers its size, position and background opacity. Press a bezel button to highlight its action.</p>
+          <div class="mfd-choices">
+            <h3>Try all 18 manufacturer themes</h3>
+            <div id="mfd-themes" role="group" aria-label="Preview a manufacturer theme"></div>
+          </div>
         </div>
         <div class="demo">
           <div class="space mfd-demo">
-            <img loading="lazy" width="800" height="800" src="/showcase/mfd-solid.png" alt="" />
-            <img loading="lazy" width="800" height="800" src="/showcase/mfd-clear.png" alt="Cougar MFD showing example Star Citizen actions around the four edges of the bezel" />
+            <svg viewBox="0 0 1000 1000" role="img" aria-label="Cougar MFD with sample Star Citizen bindings">
+              <defs>
+                <radialGradient id="mfd-surface"><stop stop-color="var(--core)"/><stop offset="1" stop-color="var(--outer)"/></radialGradient>
+                <linearGradient id="mfd-key" x2="0" y2="1"><stop stop-color="var(--key-top)"/><stop offset="1" stop-color="var(--key-bottom)"/></linearGradient>
+              </defs>
+              <rect class="backdrop" width="1000" height="1000" rx="16" fill="url(#mfd-surface)"/>
+              <g fill="none" stroke="var(--trim)" stroke-width="3">
+                <circle cx="500" cy="500" r="192" stroke-width="22" stroke-dasharray="2 8.05" opacity=".5"/>
+                <path d="M310 475v-45l45-45h38 M690 475v-45l-45-45h-38 M310 525v45l45 45h38 M690 525v45l-45 45h-38 M310 500h44 M646 500h44 M422 366h156 M422 634h156"/>
+              </g>
+              <text x="500" y="450" class="ref">COUGAR · MFD</text>
+              <text x="500" y="509" id="mfd-caption">STANDARD</text>
+              <text x="500" y="556" class="ref">28 BINDINGS</text>
+              <g id="mfd-keys"></g>
+            </svg>
           </div>
           <div class="tools"><label for="mfd-opacity">Background</label><input id="mfd-opacity" type="range" min="0" max="100" step="5" value="0" aria-label="MFD background opacity" /><output for="mfd-opacity">0%</output></div>
-          <small>Try 0% for a clear view or 100% for a solid panel. Simulated view with example bindings.</small>
+          <small>Simulated Thrustmaster Cougar with sample bindings. Also available for WINWING CarrierAce, Total Controls Apache and MOZA FMP18 DDI and AMPCD.</small>
         </div>
       </section>
       <section class="feature reverse" id="hardware">
