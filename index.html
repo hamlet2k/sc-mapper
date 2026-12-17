@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#080e17" />
     <title>Star Controls · Star Citizen keybindings for Windows</title>
-    <meta name="description" content="Find Star Citizen bindings by pressing a button, tune stick drift with live axis previews, and export from the cockpit. Free for Windows 10 and 11." />
+    <meta name="description" content="Map Star Citizen controls, tune stick drift and display MFD button labels over your game or on a dedicated screen. Free for Windows 10 and 11." />
     <link rel="canonical" href="https://starcontrols.app/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/portal.css" />
@@ -57,7 +57,7 @@
           <p class="eyebrow">In-game overlay</p>
           <h2>Tune your controls without leaving the cockpit.</h2>
           <p>Feel your ship drifting? Open the overlay, adjust the deadzone, and try the fix on the same flight. Skip the trip through the Options menu.</p>
-          <p>Hold <kbd>F</kbd> to interact or switch on the mouse. Star Controls can run the import command for you and shrink back to a small launcher when it finishes.</p>
+          <p>When Star Citizen starts, Star Controls switches to a compact launcher. Expand it and hold <kbd>F</kbd> to interact or switch on the mouse. Star Controls can run the import command for you. When you quit the game, the regular window returns.</p>
         </div>
         <div class="demo">
           <div class="space">
@@ -66,6 +66,23 @@
           </div>
           <div class="tools"><label for="opacity">Opacity</label><input id="opacity" type="range" min="20" max="100" value="85" /><output for="opacity">85%</output><button type="button" id="compact">Minimize</button></div>
           <small>Try the overlay above on a simulated background.</small>
+        </div>
+      </section>
+      <section class="feature reverse" id="mfd" aria-labelledby="mfd-heading">
+        <div>
+          <p class="eyebrow">MFD displays</p>
+          <h2 id="mfd-heading">Just the bezel? Put the labels over your game.</h2>
+          <p>See what each button does without fitting a screen behind your MFD. Drag the panel over Star Citizen and turn down its background opacity. Your view stays clear between the buttons.</p>
+          <p>Press a physical button to highlight its action. Each panel remembers its own position, size and opacity, so you can keep one over the game and fit another to a dedicated screen.</p>
+          <p>Layouts include the Thrustmaster Cougar, WINWING CarrierAce, Total Controls Apache MPD and MOZA FMP18 DDI and AMPCD.</p>
+        </div>
+        <div class="demo">
+          <div class="space mfd-demo">
+            <img loading="lazy" width="800" height="800" src="/showcase/mfd-solid.png" alt="" />
+            <img loading="lazy" width="800" height="800" src="/showcase/mfd-clear.png" alt="Cougar MFD showing example Star Citizen actions around the four edges of the bezel" />
+          </div>
+          <div class="tools"><label for="mfd-opacity">Background</label><input id="mfd-opacity" type="range" min="0" max="100" step="5" value="0" aria-label="MFD background opacity" /><output for="mfd-opacity">0%</output></div>
+          <small>Try 0% for a clear view or 100% for a solid panel. Simulated view with example bindings.</small>
         </div>
       </section>
       <section class="feature reverse" id="hardware">
@@ -169,7 +186,7 @@
           <p class="eyebrow">Saved mappings</p>
           <h2>Same throttle. Different ship.</h2>
           <p>Save one mapping for your fighter, another for your heavy hauler, and a third for mining. Choose the one you want and click <strong>Export to Game</strong>. Your other setups stay ready for the next flight.</p>
-          <p>A layout describes the physical controls. A mapping gives those controls their jobs. Use the same layout for as many mappings as you like.</p>
+          <p>A layout describes the physical controls. A mapping gives those controls their jobs. Choose <strong>Create from game</strong> to save your current bindings as a starting point, then make as many variations as you like.</p>
         </div>
         <a class="screen" href="/showcase/variants.png" target="_blank" rel="noopener"><img loading="lazy" width="829" height="195" src="/showcase/variants.png" alt="Three saved mappings for the same throttle, with Heavy hauler selected" /><span>View full size ↗</span></a>
       </section>
@@ -179,7 +196,7 @@
           <h2>See exactly what will change.</h2>
           <p>Star Controls reads your current game configuration. Compare <strong class="yellow">In game</strong> and <strong class="purple">After export</strong> side by side. Changed a binding in Star Citizen? Choose which version to keep.</p>
           <p>Check bindings, curves, and slot moves across your setup. Resolve conflicts and undo edits before you export. Settings that require a restart have their own list.</p>
-          <p>Send the changes straight to Star Citizen without hunting for an XML file.</p>
+          <p>Send changes straight to the running game. Exporting to PTU leaves LIVE untouched, even when both use the same saved mapping.</p>
         </div>
         <a class="screen" href="/showcase/changes.jpg" target="_blank" rel="noopener"><img loading="lazy" width="1100" height="790" src="/showcase/changes.jpg" alt="Review compares bindings before and after a joystick slot move" /><span>View full size ↗</span></a>
       </section>
@@ -206,6 +223,8 @@
         <h2>Before you download</h2>
         <div>
           <details><summary>Can I keep my existing Star Citizen bindings?</summary><p>Yes. Star Controls reads your current setup so you can check what’s already mapped before editing.</p></details>
+          <details><summary>Can I use one mapping for LIVE and PTU?</summary><p>Yes. Check the detected folders in Settings, even if the games are on different drives. Star Controls follows the running game and compares your mapping with that installation. When the game is closed, you can choose which channel to review.</p></details>
+          <details><summary>What happens if I delete my last mapping?</summary><p>Star Controls leaves that device out of export. To clear its in-game bindings, explicitly choose <strong>No bindings</strong>, review the removals and export.</p></details>
           <details><summary>What happens beyond Joystick 8?</summary><p>You can identify and map more than eight joysticks. Star Citizen applies joystick sensitivity curves and inversion to slots 1–8. If your stick moves to JS9, its bindings, deadzones, and saturation still work. Star Controls keeps the saved curves and inversion for your next export to a supported slot.</p></details>
           <details><summary>Can I stop accidental inputs without hiding a device?</summary><p>Yes. Choose <strong>No bindings</strong> for that controller, review the changes, then export. The controller stays visible and keeps its slot. Select a saved mapping or <strong>Game default</strong> where available to use it again. To free a joystick slot instead, see <a class="textlink" href="#hidhide">HidHide integration</a>.</p></details>
           <details><summary>What if my controller isn’t pictured?</summary><p>Work from the input list or make a layout from your own photo. Use Listen to identify the controls as you add them.</p></details>

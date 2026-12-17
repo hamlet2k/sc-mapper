@@ -32,3 +32,13 @@ opacity.addEventListener('input', updateOpacity);
 compact.addEventListener('click', () => setCompact(!panel.hidden));
 launcher.addEventListener('click', () => { setCompact(false); compact.focus({ preventScroll: true }); });
 updateOpacity();
+
+// Keep the actual clear-panel rendering on top so labels stay solid at zero.
+const mfdOpacity = document.querySelector<HTMLInputElement>('#mfd-opacity')!;
+const mfdDemo = document.querySelector<HTMLElement>('.mfd-demo')!;
+const updateMfd = () => {
+  mfdDemo.style.setProperty('--mfd-opacity', String(mfdOpacity.valueAsNumber / 100));
+  document.querySelector<HTMLOutputElement>('output[for="mfd-opacity"]')!.value = mfdOpacity.value + '%';
+};
+mfdOpacity.addEventListener('input', updateMfd);
+updateMfd();

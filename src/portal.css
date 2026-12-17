@@ -127,6 +127,9 @@ kbd { display: inline-block; font: bold 14px monospace; background: #162637; col
 .space::before { inset: 0; background-image: radial-gradient(1px 1px at 29px 18px,#fff,transparent),radial-gradient(1.2px 1.2px at 43px 47px,#d5dbff,transparent),radial-gradient(1px 1px at 89px 24px,#fff,transparent); background-size: 53px 73px, 171px 133px, 129px 113px }
 .space::after { width: 140%; aspect-ratio: 1; top: 56%; left: -58%; border-radius: 50%; box-shadow: 0 -1px 3px #fff, 0 -6px 20px #45e1ff9e, 0 -23px 66px #2179ff88; background: radial-gradient(circle at 56% 58%,#030610 45%,#144476 69%,#8eeeff 73%); transform: rotate(12deg) }
 .panel { width: 77%; height: auto; opacity: .85 }
+.mfd-demo { aspect-ratio: 1.16 }
+.mfd-demo img { grid-area: 1 / 1; width: 82%; height: auto }
+.mfd-demo img:first-child { opacity: var(--mfd-opacity, 0) }
 .launcher { background: #0a182a; border: 0; padding: 0; border-radius: 9px }
 .launcher img { display: block }
 .demo small { font-size: 13px; display: block; margin-top: 14px; color: var(--muted) }

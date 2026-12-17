@@ -19,7 +19,9 @@ try{
    await page.setViewportSize({width,height:800});
    await page.evaluate(()=>Promise.all([...document.images].map(i=>{i.loading='eager';return i.decode()})));
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+   await page.evaluate(()=>window.scrollTo(0,0));
    if(width===1360||width===390)await page.screenshot({path:'.tmp/showcase-'+width+'.png'});
+   if(width===1360||width===390)await page.locator('#mfd').screenshot({path:'.tmp/mfd-'+width+'.png',style:'header{visibility:hidden}'});
    console.log(width,'fits');
  }
  await page.locator('#hidhide').screenshot({path:'.tmp/hidhide.png',style:'header{visibility:hidden}'});
@@ -28,6 +30,12 @@ try{
  await page.locator('#tour').scrollIntoViewIfNeeded();
  await page.locator('#tour').screenshot({path:'.tmp/demo.png'});
  await page.locator('#opacity').fill('43');assert.equal(await page.locator('.panel').evaluate(e=>getComputedStyle(e).opacity),'0.43');
+ for(const value of [0,35,100,0]) {
+   await page.locator('#mfd-opacity').fill(String(value));
+   assert.deepEqual(await page.locator('.mfd-demo img').evaluateAll(imgs=>imgs.map(img=>getComputedStyle(img).opacity)),[String(value/100),'1']);
+   assert.equal(await page.locator('output[for="mfd-opacity"]').innerText(),value+'%');
+   assert.equal(await page.locator('#opacity').inputValue(),'43');
+ }
  await page.locator('#compact').click();assert.ok(await page.locator('.launcher').isVisible());
  await page.locator('.launcher').click();assert.ok(await page.locator('.panel').isVisible());
  await page.locator('#deadzone').fill('6');assert.equal(await page.locator('#result').innerText(),'0%');
