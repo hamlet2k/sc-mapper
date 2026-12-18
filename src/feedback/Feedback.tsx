@@ -23,7 +23,7 @@ const rememberPanel = (position: PanelPosition | null) => {
   try { if (position) sessionStorage.setItem(PANEL_POSITION, JSON.stringify(position)); else sessionStorage.removeItem(PANEL_POSITION); } catch { /* storage disabled */ }
 };
 
-export function Feedback() {
+export function Feedback({ library = false }: { library?: boolean } = {}) {
   const configured = useFeedbackConfigured();
   const [phase, setPhase] = useState<Phase>('idle');
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -37,6 +37,7 @@ export function Feedback() {
   const drag = useRef<Drag | null>(null);
   const panel = useRef<HTMLElement>(null), panelDrag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const [panelPosition, setPanelPosition] = useState<PanelPosition | null>(() => {
+    if (library) return null;
     try { const p = JSON.parse(sessionStorage.getItem(PANEL_POSITION) ?? 'null'); return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null; } catch { return null; }
   });
   const [panelDragging, setPanelDragging] = useState(false);
@@ -53,14 +54,15 @@ export function Feedback() {
     const id = ++generation.current;
     const w = innerWidth, h = innerHeight, capturedAt = new Date().toISOString();
     // Arm the overall deadline before starting capture, including import and geometry work.
-    const pending = withTimeout(Promise.resolve().then(captureViewport));
+    if (library) setPanelPosition(null);
+    const pending = withTimeout(Promise.resolve().then(() => captureViewport(!library)));
     phaseRef.current = 'capturing'; setPhase('capturing');
     let canvas: HTMLCanvasElement, failed = false;
     try { canvas = await pending; } catch { canvas = blankSnapshot(w, h); failed = true; }
     if (generation.current !== id) return;
     dispatch({ type: 'reset' }); setDraftPoints([]); setError(''); setToken(''); setMode('pin');
     setSnapshot({ canvas, w, h, capturedAt, failed }); setPhase('open');
-  }, [configured]);
+  }, [configured, library]);
   const close = useCallback(() => { generation.current++; sending.current?.abort(); drag.current = null; panelDrag.current = null; setPanelDragging(false); setDraftPoints([]); phaseRef.current = 'idle'; setPhase('idle'); }, []);
   useEffect(() => {
     if (!configured) return;
@@ -75,11 +77,11 @@ export function Feedback() {
     if (!opened) return;
     const el = layer.current!;
     el.showPopover();
-    const root = document.getElementById('root')!, wasInert = root.inert;
+    const root = document.getElementById(library ? 'library' : 'root')!, wasInert = root.inert;
     root.inert = true;
     field.current?.focus();
     return () => { if (el.matches(':popover-open')) el.hidePopover(); root.inert = wasInert; launch.current?.focus(); };
-  }, [opened]);
+  }, [opened, library]);
   useEffect(() => {
     if (!opened || !snapshot || !background.current) return;
     const c = snapshot.canvas;
@@ -92,7 +94,7 @@ export function Feedback() {
     const resetOutside = () => {
       const r = panel.current?.getBoundingClientRect();
       if (r && (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight)) {
-        panelDrag.current = null; setPanelDragging(false); setPanelPosition(null); rememberPanel(null);
+        panelDrag.current = null; setPanelDragging(false); setPanelPosition(null); if (!library) rememberPanel(null);
       }
     };
     resetOutside();
@@ -100,13 +102,13 @@ export function Feedback() {
     if (panel.current) observer.observe(panel.current);
     window.addEventListener('resize', resetOutside);
     return () => { observer.disconnect(); window.removeEventListener('resize', resetOutside); };
-  }, [opened]);
+  }, [opened, library]);
   const movePanel = (e: ReactPointerEvent) => {
     const d = panelDrag.current, r = panel.current?.getBoundingClientRect();
     if (!d || !r) return;
     const position = { x: Math.max(0, Math.min(innerWidth - r.width, d.left + e.clientX - d.x)),
       y: Math.max(0, Math.min(innerHeight - r.height, d.top + e.clientY - d.y)) };
-    setPanelPosition(position); rememberPanel(position);
+    setPanelPosition(position); if (!library) rememberPanel(position);
   };
   const bounded = (e: ReactPointerEvent): [number, number] => [Math.max(0, Math.min(snapshot!.w, e.clientX)), Math.max(0, Math.min(snapshot!.h, e.clientY))];
   const start = (e: ReactPointerEvent, pin?: number, redact?: number) => {
@@ -191,7 +193,7 @@ export function Feedback() {
             onKeyDown={(e) => { if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); dispatch({ type: 'deletePin', n: p.n }); } else if (e.key.startsWith('Arrow')) { e.preventDefault(); const x = Math.max(0, Math.min(snapshot!.w, p.x + (e.key === 'ArrowRight' ? 5 : e.key === 'ArrowLeft' ? -5 : 0))), y = Math.max(0, Math.min(snapshot!.h, p.y + (e.key === 'ArrowDown' ? 5 : e.key === 'ArrowUp' ? -5 : 0))); dispatch({ type: 'movePin', n: p.n, x, y, element: elementAt(x, y) }); } }}>{p.n}</button>)}
         </>}
       </div>
-      <section ref={panel} data-feedback-ui data-testid="feedback-panel" style={panelPosition ? { left: panelPosition.x, top: panelPosition.y, bottom: 'auto', right: 'auto' } : undefined}
+      <section ref={panel} data-feedback-ui data-testid="feedback-panel" style={panelPosition ? { left: panelPosition.x, top: panelPosition.y, bottom: 'auto', right: 'auto' } : library ? {left:'50%',top:'50%',right:'auto',bottom:'auto',transform:'translate(-50%, -50%)'} : undefined}
         className="absolute bottom-3 right-3 max-h-[calc(100dvh-88px)] w-[360px] max-w-[calc(100%-24px)] overflow-y-auto rounded-lg border border-edge bg-panel/55 p-4 shadow-2xl backdrop-blur-[2px] transition-colors hover:bg-panel/80 focus-within:bg-panel/80">
         <div data-testid="feedback-panel-handle" className={`mb-3 flex touch-none select-none items-center justify-between ${panelDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
           onPointerDown={(e) => {

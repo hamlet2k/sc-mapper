@@ -4,6 +4,7 @@ export function safeUrl(href: string): string {
   const url = new URL(href);
   for (const key of [...url.searchParams.keys()]) if (/token|code|secret|key|password/i.test(key)) url.searchParams.delete(key);
   // Hash routers can carry query parameters too.
+  if (/^#[^/]*?(?:access_token|refresh_token|token_hash|code)=/i.test(url.hash)) url.hash = '';
   const q = url.hash.indexOf('?');
   if (q >= 0) {
     const params = new URLSearchParams(url.hash.slice(q + 1));
@@ -35,7 +36,7 @@ export function describeElement(el: Element): ElementInfo {
 export function elementAt(x: number, y: number): ElementInfo | null {
   // Inert keeps keyboard/screen-reader focus inside feedback, but also suppresses
   // hit testing. Restore app hit testing only for this synchronous read.
-  const root = document.getElementById('root');
+  const root = document.getElementById('root') ?? document.getElementById('library');
   const inert = root?.inert;
   try {
     if (inert) root.inert = false;

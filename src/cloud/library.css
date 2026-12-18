@@ -1,3 +1,8 @@
+@layer theme, library, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "../hud-theme.css";
+@layer library {
 .item-detail {
   flex-basis: 100%;
   max-height: 18rem;
@@ -190,4 +195,6 @@ a {
   max-height: 10rem;
   max-width: 100%;
   object-fit: contain;
+}
+
 }

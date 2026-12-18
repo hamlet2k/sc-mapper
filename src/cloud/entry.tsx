@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Session } from "@supabase/supabase-js";
+import { Ico } from "../components/icons";
 import { Account } from "./Account";
 import { ItemDetails } from "./ItemDetails";
 const Rigs = lazy(() => import("./Rigs").then((m) => ({ default: m.Rigs })));
@@ -19,6 +20,11 @@ import {
 } from "./library";
 import { parseTemplates, templateForFile } from "../lib/templates";
 import "./library.css";
+import "./workspace.css";
+const LibraryFeedback = lazy(() =>
+  import("../feedback/Feedback").then((m) => ({ default: m.Feedback })),
+);
+const LibraryStudio = lazy(() => import("./LibraryStudio"));
 
 const formatNames: Record<Item["kind"], string> = {
   mapping: "Windows device mapping",
@@ -43,6 +49,19 @@ function Library() {
     [busy, setBusy] = useState(false),
     [candidates, setCandidates] = useState<Candidate[] | null>(null),
     [selected, select] = useState<Set<number>>(new Set());
+  const [studio, setStudio] = useState<{ item: Item | null } | null>(null);
+  const [rail, setRail] = useState<HTMLDivElement | null>(null);
+  const [menu, openMenu] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [dirty]);
   const [publishAsk, setPublishAsk] = useState<Item | null>(null);
   const owner = session?.user.id,
     community = tab === "community";
@@ -54,6 +73,7 @@ function Library() {
       if (event === "SIGNED_OUT") {
         setRecovery(false);
         setCandidates(null);
+        setStudio(null);
         setRows([]);
         setPublishAsk(null);
         msg("");
@@ -137,10 +157,18 @@ function Library() {
     download(fileName(item.name), await portable(doc));
   }
   function navigate(t: Tab) {
+    if (
+      (t !== tab || studio) &&
+      dirty &&
+      !confirm("Discard your unsaved edits?")
+    )
+      return;
     if (t !== tab || share) setRows([]);
     setPublishAsk(null);
     setCandidates(null);
+    setStudio(null);
     setTab(t);
+    openMenu(false);
     setDetails(null);
     setShare(null);
     history.replaceState(null, "", location.pathname);
@@ -148,47 +176,108 @@ function Library() {
   }
   return (
     <>
-      <header>
+      <header className="library-rail" data-open={menu}>
         <a className="brand" href="/">
-          SC <b>Mapper</b>
+          <Ico name="target" /> SC <b>Mapper</b>
         </a>
-        <nav aria-label="Profile library">
-          {(["library", "computers", "community"] as const).map((t) => (
-            <button
-              key={t}
-              aria-current={t === tab ? "page" : undefined}
-              onClick={() => navigate(t)}
-            >
-              {t === "library"
-                ? "My library"
-                : t === "computers"
-                  ? "My computers"
-                  : "Community"}
-            </button>
-          ))}
-        </nav>
-        <a href="/app">Open web editor</a>
-        {owner && (
-          <button
-            onClick={() =>
-              void run(async () => {
-                const { error } = await cloud.auth.signOut({ scope: "local" });
-                if (error) throw error;
-              })
-            }
-          >
-            Sign out
-          </button>
-        )}
+        <button
+          className="rail-menu"
+          aria-label="Navigation"
+          aria-expanded={menu}
+          onClick={() => openMenu(!menu)}
+        >
+          <Ico name="list" />
+        </button>
+        <div className="rail-body">
+          <nav aria-label="Profile library">
+            {(["library", "computers", "community"] as const).map((t) => (
+              <button
+                key={t}
+                aria-current={t === tab ? "page" : undefined}
+                onClick={() => navigate(t)}
+              >
+                <Ico
+                  name={
+                    t === "library"
+                      ? "layers"
+                      : t === "computers"
+                        ? "devices"
+                        : "share"
+                  }
+                />
+                {t === "library"
+                  ? "My library"
+                  : t === "computers"
+                    ? "My computers"
+                    : "Community"}
+              </button>
+            ))}
+          </nav>
+          <div ref={setRail} className="rail-rig" />
+          <div className="rail-footer">
+            <a href="/app">Open web editor</a>
+            {owner && (
+              <button
+                onClick={() =>
+                  void run(async () => {
+                    if (
+                      dirty &&
+                      !confirm("Discard your unsaved edits and sign out?")
+                    )
+                      return;
+                    const { error } = await cloud.auth.signOut({
+                      scope: "local",
+                    });
+                    if (error) throw error;
+                  })
+                }
+              >
+                Sign out
+              </button>
+            )}
+          </div>
+        </div>
       </header>
-      <main>
+      <main
+        className={
+          tab === "computers" && owner && !recovery
+            ? "computer-workspace"
+            : "library-page"
+        }
+      >
         {!ready ? (
           <p>Loading account…</p>
         ) : recovery || (!owner && !community) ? (
           <Account recover={recovery} onRecovered={() => setRecovery(false)} />
+        ) : studio && owner ? (
+          <Suspense fallback={<p>Opening editor…</p>}>
+            <LibraryStudio
+              key={owner + (studio.item?.id ?? "")}
+              owner={owner}
+              item={studio.item}
+              setDirty={setDirty}
+              close={(saved) => {
+                if (!saved && dirty && !confirm("Discard your unsaved edits?"))
+                  return;
+                setStudio(null);
+                setDirty(false);
+                if (saved) {
+                  refresh((v) => v + 1);
+                  msg("Saved to your library.");
+                }
+              }}
+            />
+          </Suspense>
         ) : tab === "computers" && owner ? (
           <Suspense fallback={<p>Loading computers…</p>}>
-            <Rigs owner={owner} />
+            <Rigs
+              rail={rail}
+              onNavigate={() => openMenu(false)}
+              key={owner}
+              owner={owner}
+              dirty={dirty}
+              setDirty={setDirty}
+            />
           </Suspense>
         ) : (
           <>
@@ -200,6 +289,9 @@ function Library() {
             </p>
             {!community && owner && (
               <div className="controls">
+                <button onClick={() => setStudio({ item: null })}>
+                  New device template
+                </button>
                 <button
                   disabled={busy}
                   onClick={() =>
@@ -351,6 +443,12 @@ function Library() {
                       >
                         Details
                       </button>
+                      {!community &&
+                        (r.kind === "mapping" || r.kind === "template") && (
+                          <button onClick={() => setStudio({ item: r })}>
+                            Edit a copy
+                          </button>
+                        )}
                       {community && (
                         <a href={"?share=" + encodeURIComponent(r.id)}>
                           Share link
@@ -463,6 +561,13 @@ function Library() {
         )}
         <p role="status">{busy ? "Working…" : notice}</p>
       </main>
+      {owner && !recovery && (
+        <div className="library-feedback">
+          <Suspense fallback={null}>
+            <LibraryFeedback library />
+          </Suspense>
+        </div>
+      )}
     </>
   );
 }

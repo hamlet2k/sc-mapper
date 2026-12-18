@@ -1,0 +1,46 @@
+[
+  {
+    "id": "builtin-xbox-series",
+    "name": "Microsoft Xbox Wireless Controller (Series X|S)",
+    "brand": "Microsoft",
+    "match": [{"vendor": "045E", "product": "0B12"}, {"vendor": "045E", "product": "0B13"}, {"name": "Xbox Series X Controller"}, {"name": "Xbox Series S Controller"}, {"name": "Xbox Wireless Controller"}],
+    "photo": "xbox-series",
+    "controls": {
+      "lt": {"label": "LT", "anchor": {"x": 0.37616, "y": 0.18448}, "box": {"x": 0.108, "y": 0.08}},
+      "lb": {"label": "LB", "anchor": {"x": 0.32636, "y": 0.22972}, "box": {"x": 0.108, "y": 0.22}},
+      "ls": {"label": "Left stick", "anchor": {"x": 0.35659, "y": 0.35355}, "box": {"x": 0.112, "y": 0.445}},
+      "dpad": {"label": "D-pad", "anchor": {"x": 0.42507, "y": 0.50779}, "box": {"x": 0.115, "y": 0.72}},
+      "back": {"label": "View", "anchor": {"x": 0.45842, "y": 0.35058}, "box": {"x": 0.39, "y": 0.065}},
+      "start": {"label": "Menu", "anchor": {"x": 0.54113, "y": 0.35058}, "box": {"x": 0.61, "y": 0.065}},
+      "rt": {"label": "RT", "anchor": {"x": 0.62028, "y": 0.18448}, "box": {"x": 0.892, "y": 0.08}},
+      "rb": {"label": "RB", "anchor": {"x": 0.67453, "y": 0.22972}, "box": {"x": 0.892, "y": 0.22}},
+      "y": {"label": "Y", "anchor": {"x": 0.64518, "y": 0.28904}, "box": {"x": 0.892, "y": 0.353}},
+      "x": {"label": "X", "anchor": {"x": 0.60739, "y": 0.35355}, "box": {"x": 0.892, "y": 0.481}},
+      "b": {"label": "B", "anchor": {"x": 0.68298, "y": 0.35503}, "box": {"x": 0.892, "y": 0.607}},
+      "a": {"label": "A", "anchor": {"x": 0.64518, "y": 0.4188}, "box": {"x": 0.892, "y": 0.733}},
+      "rs": {"label": "Right stick", "anchor": {"x": 0.57537, "y": 0.4974}, "box": {"x": 0.62, "y": 0.92}}
+    }
+  },
+  {
+    "id": "builtin-ps5-dualsense",
+    "name": "Sony PlayStation 5 DualSense",
+    "brand": "Sony",
+    "match": [{"vendor": "054C", "product": "0CE6"}, {"name": "DualSense", "excludeName": "DualSense Edge"}],
+    "photo": "ps5-dualsense",
+    "controls": {
+      "lt": {"label": "L2", "anchor": {"x": 0.34079, "y": 0.19732}, "box": {"x": 0.108, "y": 0.08}},
+      "lb": {"label": "L1", "anchor": {"x": 0.30757, "y": 0.21761}, "box": {"x": 0.108, "y": 0.22}},
+      "ls": {"label": "Left stick (L3)", "anchor": {"x": 0.40614, "y": 0.49433}, "box": {"x": 0.33, "y": 0.92}},
+      "dpad": {"label": "D-pad", "anchor": {"x": 0.32529, "y": 0.36889}, "box": {"x": 0.11, "y": 0.49}},
+      "back": {"label": "Create", "anchor": {"x": 0.36848, "y": 0.26558}, "box": {"x": 0.39, "y": 0.065}},
+      "start": {"label": "Options", "anchor": {"x": 0.63041, "y": 0.26558}, "box": {"x": 0.61, "y": 0.065}},
+      "rt": {"label": "R2", "anchor": {"x": 0.65865, "y": 0.19732}, "box": {"x": 0.892, "y": 0.08}},
+      "rb": {"label": "R1", "anchor": {"x": 0.69299, "y": 0.21761}, "box": {"x": 0.892, "y": 0.22}},
+      "y": {"label": "Triangle", "anchor": {"x": 0.67527, "y": 0.29971}, "box": {"x": 0.892, "y": 0.353}},
+      "x": {"label": "Square", "anchor": {"x": 0.63318, "y": 0.36889}, "box": {"x": 0.892, "y": 0.481}},
+      "b": {"label": "Circle", "anchor": {"x": 0.71624, "y": 0.36889}, "box": {"x": 0.892, "y": 0.607}},
+      "a": {"label": "Cross", "anchor": {"x": 0.67527, "y": 0.43991}, "box": {"x": 0.892, "y": 0.733}},
+      "rs": {"label": "Right stick (R3)", "anchor": {"x": 0.58943, "y": 0.49433}, "box": {"x": 0.62, "y": 0.92}}
+    }
+  }
+]

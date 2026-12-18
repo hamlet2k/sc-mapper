@@ -74,7 +74,7 @@ export function blankSnapshot(w = innerWidth, h = innerHeight) {
   if (ctx) { ctx.fillStyle = '#08111e'; ctx.fillRect(0, 0, w, h); }
   return canvas;
 }
-export async function captureViewport() {
+export async function captureViewport(cull = USE_CULL) {
   const stub = (window as typeof window & { __feedbackCaptureStub?: () => Promise<HTMLCanvasElement> }).__feedbackCaptureStub;
   if (stub) return stub();
   const { domToCanvas } = await preloadSnapshot();
@@ -83,7 +83,7 @@ export async function captureViewport() {
   const w = innerWidth, h = innerHeight, scroll = { x: scrollX, y: scrollY };
   const scale = Math.min(devicePixelRatio || 1, 1.5);
   const root = document.documentElement, width = root.clientWidth;
-  const offscreen = USE_CULL ? offscreenElements(root, w, h) : null;
+  const offscreen = cull ? offscreenElements(root, w, h) : null;
   const full = await domToCanvas(root, {
     scale, width, height: captureHeight(root.scrollHeight, scroll.y, h),
     style: { width: `${width}px` },

@@ -295,7 +295,7 @@ function NumField({ value, min, max, step, label, onSet }: { value?: number; min
 }
 
 type Patch = Parameters<typeof setGroup>[4];
-function GroupEditor({ g, path, vals, axes, pad, axis, setAxis: setAxisSel, preview = true, onPatch, onReset }: {
+export function GroupEditor({ g, path, vals, axes, pad, axis, setAxis: setAxisSel, preview = true, onPatch, onReset }: {
   g: OptionTreeGroup; path: string; vals: ReturnType<typeof groupValues>; axes: Record<string, { deadzone?: number; saturation?: number }>; pad?: PadInfo;
   axis: string; setAxis: (a: string) => void; preview?: boolean;
   onPatch: (label: string, p: Patch) => void; onReset: () => void;

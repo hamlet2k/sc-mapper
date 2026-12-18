@@ -93,7 +93,7 @@ const g = (id: string, art: string, kind: CalloutKind, inputs: string[], bx: num
   const region = DEFAULT_GAMEPAD_REGIONS[art], inputRegions = id === art ? DEFAULT_GAMEPAD_INPUT_REGIONS[art] : undefined;
   return { id, kind, inputs, anchor: { x: ax / GW, y: ay / GH }, box: { x: bx, y: by }, ...(label ? { label } : {}), ...(group ? { group } : {}), ...(region ? { region } : {}), ...(inputRegions ? { inputRegions } : {}) };
 };
-const DEFAULT_GAMEPAD: DeviceTemplate = {
+export const DEFAULT_GAMEPAD: DeviceTemplate = {
   version: 1, id: 'builtin-gamepad', category: 'gamepad', name: 'Gamepad', builtin: true, slot: 'gp',
   image: `data:image/svg+xml;utf8,${encodeURIComponent(DEFAULT_GAMEPAD_SVG)}`, aspect: GW / GH, match: [],
   callouts: [
